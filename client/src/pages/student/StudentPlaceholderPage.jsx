@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ClipboardCheck, Compass } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Badge } from "@/components/ui/badge";
 
 const SECTION_ICONS = {
   courses: Compass,
@@ -13,7 +12,6 @@ export default function StudentPlaceholderPage({
   section,
   title,
   description,
-  phaseLabel,
   emptyTitle,
   emptyDescription,
 }) {
@@ -21,11 +19,7 @@ export default function StudentPlaceholderPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={title}
-        description={description}
-        actions={<Badge variant="secondary">{phaseLabel}</Badge>}
-      />
+      <PageHeader title={title} description={description} />
 
       <EmptyState
         icon={Icon}
