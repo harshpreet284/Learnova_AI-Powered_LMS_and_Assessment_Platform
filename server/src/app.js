@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import { env } from "./config/env.js";
 import { csrfOriginGuard } from "./middleware/csrf.middleware.js";
 import healthRoutes from "./routes/health.routes.js";
+import authRoutes from "./routes/auth.routes.js";
 import {
   errorHandler,
   notFoundHandler,
@@ -22,6 +23,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use("/api", csrfOriginGuard);
 
 app.use("/api", healthRoutes);
+app.use("/api/auth", authRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
