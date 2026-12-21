@@ -6,6 +6,7 @@ import { csrfOriginGuard } from "./middleware/csrf.middleware.js";
 import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import courseRoutes from "./routes/course.routes.js";
+import materialRoutes from "./routes/material.routes.js";
 import {
   errorHandler,
   notFoundHandler,
@@ -26,6 +27,7 @@ app.use("/api", csrfOriginGuard);
 app.use("/api", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/courses", courseRoutes);
+app.use("/api", materialRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
