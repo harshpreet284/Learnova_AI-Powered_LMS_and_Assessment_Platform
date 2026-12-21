@@ -1,8 +1,29 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getDashboardPathForRole } from "../context/AuthContext";
-import { useAuth } from "../hooks/useAuth";
-import { AuthLayout } from "../layouts/AuthLayout";
+import { AlertCircle, BookOpen, PenSquare } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { getDashboardPathForRole } from "@/context/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
+import { AuthLayout } from "@/layouts/AuthLayout";
+import { cn } from "@/lib/utils";
+
+const ROLE_OPTIONS = [
+  {
+    value: "student",
+    label: "Student",
+    note: "Learn & take quizzes",
+    icon: BookOpen,
+  },
+  {
+    value: "instructor",
+    label: "Instructor",
+    note: "Create courses & quizzes",
+    icon: PenSquare,
+  },
+];
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -56,6 +77,7 @@ export default function RegisterPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
     setError("");
 
     const validationErrors = validate();
@@ -102,7 +124,7 @@ export default function RegisterPage() {
           Already have an account?{" "}
           <Link
             to="/login"
-            className="font-medium text-indigo-700 hover:text-indigo-800 hover:underline"
+            className="font-medium text-primary hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Sign in
           </Link>
@@ -111,161 +133,146 @@ export default function RegisterPage() {
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-          >
-            {error}
-          </div>
+          <Alert variant="destructive">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-destructive"
+                aria-hidden="true"
+              />
+              <AlertDescription className="mt-0">{error}</AlertDescription>
+            </div>
+          </Alert>
         )}
 
-        <fieldset>
-          <legend className="block text-sm font-medium text-slate-800">
+        <fieldset disabled={submitting}>
+          <legend className="text-sm font-medium leading-5 text-foreground">
             I am joining as
           </legend>
-          <div className="mt-1.5 grid grid-cols-2 gap-2.5">
-            {[
-              { value: "student", label: "Student", note: "Learn & take quizzes" },
-              {
-                value: "instructor",
-                label: "Instructor",
-                note: "Create courses & quizzes",
-              },
-            ].map((option) => {
-              const selected = form.role === option.value;
+          <div className="mt-1.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {ROLE_OPTIONS.map(({ value, label, note, icon: Icon }) => {
+              const selected = form.role === value;
               return (
                 <label
-                  key={option.value}
-                  className={`cursor-pointer rounded-lg border px-3 py-2.5 text-left transition ${
+                  key={value}
+                  className={cn(
+                    "cursor-pointer rounded-lg border p-3 text-left transition-colors duration-150 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-1",
                     selected
-                      ? "border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600"
-                      : "border-slate-300 bg-white hover:border-slate-400"
-                  }`}
+                      ? "border-primary bg-primary-subtle"
+                      : "border-border-strong bg-surface hover:bg-surface-subtle"
+                  )}
                 >
                   <input
                     type="radio"
                     name="role"
-                    value={option.value}
+                    value={value}
                     checked={selected}
                     onChange={handleChange}
                     className="sr-only"
                   />
-                  <span className="block text-sm font-medium text-slate-900">
-                    {option.label}
+                  <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                    <Icon
+                      className={cn(
+                        "h-4 w-4 shrink-0",
+                        selected ? "text-primary" : "text-muted-foreground"
+                      )}
+                      aria-hidden="true"
+                    />
+                    {label}
                   </span>
-                  <span className="mt-0.5 block text-xs text-slate-600">
-                    {option.note}
+                  <span className="mt-1 block text-xs leading-4 text-muted-foreground">
+                    {note}
                   </span>
                 </label>
               );
             })}
           </div>
           {fieldErrors.role && (
-            <p className="mt-1 text-xs text-rose-700">{fieldErrors.role}</p>
+            <p className="mt-1 text-xs text-destructive">{fieldErrors.role}</p>
           )}
         </fieldset>
 
-        <div>
-          <label
-            htmlFor="register-name"
-            className="block text-sm font-medium text-slate-800"
-          >
-            Full name
-          </label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="register-name">Full name</Label>
+          <Input
             id="register-name"
             name="name"
             type="text"
             autoComplete="name"
             value={form.name}
             onChange={handleChange}
+            disabled={submitting}
             aria-invalid={Boolean(fieldErrors.name)}
             aria-describedby={
               fieldErrors.name ? "register-name-error" : undefined
             }
             placeholder="Alex Morgan"
-            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 focus:outline-none"
           />
           {fieldErrors.name && (
-            <p id="register-name-error" className="mt-1 text-xs text-rose-700">
+            <p id="register-name-error" className="text-xs text-destructive">
               {fieldErrors.name}
             </p>
           )}
         </div>
 
-        <div>
-          <label
-            htmlFor="register-email"
-            className="block text-sm font-medium text-slate-800"
-          >
-            Email address
-          </label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="register-email">Email address</Label>
+          <Input
             id="register-email"
             name="email"
             type="email"
             autoComplete="email"
             value={form.email}
             onChange={handleChange}
+            disabled={submitting}
             aria-invalid={Boolean(fieldErrors.email)}
             aria-describedby={
               fieldErrors.email ? "register-email-error" : undefined
             }
             placeholder="you@university.edu"
-            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 focus:outline-none"
           />
           {fieldErrors.email && (
-            <p id="register-email-error" className="mt-1 text-xs text-rose-700">
+            <p id="register-email-error" className="text-xs text-destructive">
               {fieldErrors.email}
             </p>
           )}
         </div>
 
-        <div>
-          <label
-            htmlFor="register-password"
-            className="block text-sm font-medium text-slate-800"
-          >
-            Password
-          </label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="register-password">Password</Label>
+          <Input
             id="register-password"
             name="password"
             type="password"
             autoComplete="new-password"
             value={form.password}
             onChange={handleChange}
+            disabled={submitting}
             aria-invalid={Boolean(fieldErrors.password)}
             aria-describedby={
               fieldErrors.password ? "register-password-error" : undefined
             }
             placeholder="At least 8 characters"
-            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 focus:outline-none"
           />
           {fieldErrors.password && (
             <p
               id="register-password-error"
-              className="mt-1 text-xs text-rose-700"
+              className="text-xs text-destructive"
             >
               {fieldErrors.password}
             </p>
           )}
         </div>
 
-        <div>
-          <label
-            htmlFor="register-confirm-password"
-            className="block text-sm font-medium text-slate-800"
-          >
-            Confirm password
-          </label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="register-confirm-password">Confirm password</Label>
+          <Input
             id="register-confirm-password"
             name="confirmPassword"
             type="password"
             autoComplete="new-password"
             value={form.confirmPassword}
             onChange={handleChange}
+            disabled={submitting}
             aria-invalid={Boolean(fieldErrors.confirmPassword)}
             aria-describedby={
               fieldErrors.confirmPassword
@@ -273,25 +280,25 @@ export default function RegisterPage() {
                 : undefined
             }
             placeholder="Re-enter your password"
-            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 focus:outline-none"
           />
           {fieldErrors.confirmPassword && (
             <p
               id="register-confirm-password-error"
-              className="mt-1 text-xs text-rose-700"
+              className="text-xs text-destructive"
             >
               {fieldErrors.confirmPassword}
             </p>
           )}
         </div>
 
-        <button
+        <Button
           type="submit"
-          disabled={submitting}
-          className="mt-2 inline-flex w-full items-center justify-center rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 focus:ring-2 focus:ring-slate-900/30 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          size="lg"
+          loading={submitting}
+          className="mt-2 w-full"
         >
           {submitting ? "Creating account..." : "Create account"}
-        </button>
+        </Button>
       </form>
     </AuthLayout>
   );

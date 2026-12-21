@@ -1,8 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getDashboardPathForRole } from "../context/AuthContext";
-import { useAuth } from "../hooks/useAuth";
-import { AuthLayout } from "../layouts/AuthLayout";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { getDashboardPathForRole } from "@/context/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
+import { AuthLayout } from "@/layouts/AuthLayout";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -38,6 +43,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
     setError("");
 
     const validationErrors = validate();
@@ -82,7 +88,7 @@ export default function LoginPage() {
           New to Learnova?{" "}
           <Link
             to="/register"
-            className="font-medium text-indigo-700 hover:text-indigo-800 hover:underline"
+            className="font-medium text-primary hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Create an account
           </Link>
@@ -91,75 +97,69 @@ export default function LoginPage() {
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-          >
-            {error}
-          </div>
+          <Alert variant="destructive">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-destructive"
+                aria-hidden="true"
+              />
+              <AlertDescription className="mt-0">{error}</AlertDescription>
+            </div>
+          </Alert>
         )}
 
-        <div>
-          <label
-            htmlFor="login-email"
-            className="block text-sm font-medium text-slate-800"
-          >
-            Email address
-          </label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="login-email">Email address</Label>
+          <Input
             id="login-email"
             name="email"
             type="email"
             autoComplete="email"
             value={form.email}
             onChange={handleChange}
+            disabled={submitting}
             aria-invalid={Boolean(fieldErrors.email)}
             aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
             placeholder="you@university.edu"
-            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 focus:outline-none"
           />
           {fieldErrors.email && (
-            <p id="login-email-error" className="mt-1 text-xs text-rose-700">
+            <p id="login-email-error" className="text-xs text-destructive">
               {fieldErrors.email}
             </p>
           )}
         </div>
 
-        <div>
-          <label
-            htmlFor="login-password"
-            className="block text-sm font-medium text-slate-800"
-          >
-            Password
-          </label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="login-password">Password</Label>
+          <Input
             id="login-password"
             name="password"
             type="password"
             autoComplete="current-password"
             value={form.password}
             onChange={handleChange}
+            disabled={submitting}
             aria-invalid={Boolean(fieldErrors.password)}
             aria-describedby={
               fieldErrors.password ? "login-password-error" : undefined
             }
             placeholder="Enter your password"
-            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 focus:outline-none"
           />
           {fieldErrors.password && (
-            <p id="login-password-error" className="mt-1 text-xs text-rose-700">
+            <p id="login-password-error" className="text-xs text-destructive">
               {fieldErrors.password}
             </p>
           )}
         </div>
 
-        <button
+        <Button
           type="submit"
-          disabled={submitting}
-          className="mt-2 inline-flex w-full items-center justify-center rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 focus:ring-2 focus:ring-slate-900/30 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          size="lg"
+          loading={submitting}
+          className="mt-2 w-full"
         >
           {submitting ? "Signing in..." : "Sign in"}
-        </button>
+        </Button>
       </form>
     </AuthLayout>
   );
