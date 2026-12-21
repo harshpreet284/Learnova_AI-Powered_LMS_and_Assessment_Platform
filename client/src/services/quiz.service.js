@@ -49,3 +49,14 @@ export function unpublishQuiz(quizId) {
     method: "PATCH",
   });
 }
+
+export function getCourseResults(courseId, { quizId } = {}) {
+  const params = new URLSearchParams();
+  if (quizId && quizId !== "all") {
+    params.set("quizId", quizId);
+  }
+  const qs = params.toString();
+  return apiRequest(`/courses/${courseId}/results${qs ? `?${qs}` : ""}`, {
+    method: "GET",
+  });
+}

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import {
   AlertCircle,
   ArrowLeft,
+  BarChart3,
   CheckCircle2,
   ClipboardList,
   FileText,
@@ -204,6 +205,13 @@ export default function CourseMaterialsPage() {
               >
                 <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
                 Manage Quizzes
+              </Link>
+              <Link
+                to={`/instructor/courses/${courseId}/results`}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                Results
               </Link>
             </div>
           }
