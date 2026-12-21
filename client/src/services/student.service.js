@@ -68,6 +68,18 @@ export function getStudentQuizDetail(quizId) {
   });
 }
 
+export function startOrResumeQuizAttempt(quizId) {
+  return apiRequest(`/student/quizzes/${quizId}/attempts`, {
+    method: "POST",
+  });
+}
+
+export function getStudentQuizAttempt(quizId) {
+  return apiRequest(`/student/quizzes/${quizId}/attempt`, {
+    method: "GET",
+  });
+}
+
 export function getStudentProgress() {
   return apiRequest("/student/progress", {
     method: "GET",

@@ -368,12 +368,11 @@ export default function StudentCoursePage() {
                   <p className="text-sm text-muted-foreground">
                     {quiz.instructions || "No additional instructions provided."}
                   </p>
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="outline" className="text-[11px]">
-                      Quiz runner coming in Phase 9
-                    </Badge>
-                    <Button size="sm" variant="outline" disabled>
-                      Open Quiz
+                  <div className="flex items-center justify-end gap-2">
+                    <Button asChild size="sm" variant="outline">
+                      <Link to={`/student/quizzes/${quiz.id}`}>
+                        Open Quiz
+                      </Link>
                     </Button>
                   </div>
                 </CardContent>

@@ -223,14 +223,36 @@ export async function startOrResumeAttempt(req, res) {
   }
 }
 
+function serializeSafeAttemptQuestions(attempt) {
+  if (
+    attempt.status !== "in_progress" ||
+    !attempt.expiresAt ||
+    Date.now() > attempt.expiresAt.getTime()
+  ) {
+    return [];
+  }
+
+  if (!Array.isArray(attempt.attemptSnapshot)) {
+    return [];
+  }
+
+  return attempt.attemptSnapshot.map((item) => ({
+    questionId: item.questionId,
+    questionText: item.questionText,
+    questionType: item.questionType || "mcq",
+    options: Array.isArray(item.options) ? [...item.options] : [],
+  }));
+}
+
 export async function getStudentAttempt(req, res) {
   const { quizId } = req.params;
   if (!mongoose.isValidObjectId(quizId)) {
     throw new AppError("Invalid quiz ID", 400);
   }
 
-  // Existing attempts remain recoverable even after a quiz is unpublished.
-  const quiz = await Quiz.findById(quizId).select("_id");
+  // Existing attempts remain recoverable even after a quiz/course is unpublished
+  // or enrollment status changes.
+  const quiz = await Quiz.findById(quizId).select("_id title");
   if (!quiz) {
     throw new AppError("Quiz not found", 404);
   }
@@ -238,13 +260,33 @@ export async function getStudentAttempt(req, res) {
   const attempt = await QuizAttempt.findOne({
     student: req.user.id,
     quiz: quiz._id,
-  });
+  }).select("+attemptSnapshot");
 
   if (!attempt) {
     throw new AppError("Quiz attempt not found", 404);
   }
 
-  return respondWithExistingAttempt(res, attempt);
+  const isActive =
+    attempt.status === "in_progress" &&
+    attempt.expiresAt &&
+    Date.now() <= attempt.expiresAt.getTime();
+
+  return res.status(200).json({
+    success: true,
+    message:
+      attempt.status === "in_progress"
+        ? isActive
+          ? "Existing quiz attempt retrieved."
+          : "Quiz attempt has expired."
+        : `Quiz attempt already ${attempt.status}.`,
+    data: {
+      attempt: attempt.toSafeJSON(),
+      quizTitle: quiz.title,
+      ...(isActive
+        ? { questions: serializeSafeAttemptQuestions(attempt) }
+        : {}),
+    },
+  });
 }
 
 export async function submitStudentAttempt(req, res) {

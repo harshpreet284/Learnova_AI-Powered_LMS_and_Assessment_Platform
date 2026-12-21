@@ -15,6 +15,8 @@ import InstructorPlaceholderPage from "./pages/instructor/InstructorPlaceholderP
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import CourseCatalogPage from "./pages/student/CourseCatalogPage";
+import QuizInstructionsPage from "./pages/student/QuizInstructionsPage";
+import QuizRunnerPage from "./pages/student/QuizRunnerPage";
 import StudentCoursePage from "./pages/student/StudentCoursePage";
 import StudentHomePage from "./pages/student/StudentHomePage";
 import StudentPlaceholderPage from "./pages/student/StudentPlaceholderPage";
@@ -103,6 +105,8 @@ export default function App() {
             <Route index element={<StudentHomePage />} />
             <Route path="courses" element={<CourseCatalogPage />} />
             <Route path="courses/:courseId" element={<StudentCoursePage />} />
+            <Route path="quizzes/:quizId" element={<QuizInstructionsPage />} />
+            <Route path="quizzes/:quizId/attempt" element={<QuizRunnerPage />} />
             <Route
               path="attempts"
               element={
