@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { Course } from "../models/Course.js";
 import { Material } from "../models/Material.js";
+import { extractAndPersistMaterialText } from "../services/documentExtraction.service.js";
 import { AppError } from "../utils/appError.js";
 import {
   removeFileSafely,
@@ -43,6 +44,8 @@ export async function uploadMaterial(req, res, next) {
     );
   }
 
+  let material = null;
+
   try {
     const validated = await validateUploadedFile({
       filePath: file.path,
@@ -51,7 +54,7 @@ export async function uploadMaterial(req, res, next) {
       sizeBytes: file.size,
     });
 
-    const material = await Material.create({
+    material = await Material.create({
       course: req.course._id,
       instructor: req.user.id,
       originalFilename: validated.originalFilename,
@@ -64,16 +67,28 @@ export async function uploadMaterial(req, res, next) {
       extractionStatus: "pending",
       extractionError: "",
     });
-
-    return res.status(201).json({
-      success: true,
-      message: "Material uploaded successfully. Text extraction is pending.",
-      data: {
-        material: material.toSafeJSON(),
-      },
-    });
   } catch (err) {
     await removeFileSafely(file.path);
     return next(err);
   }
+
+  // Extract inline with timeout guard; failure marks extractionStatus="failed"
+  // safely without crashing the request or claiming extraction succeeded.
+  const extractedMaterial = await extractAndPersistMaterialText(material._id);
+  const finalMaterial = extractedMaterial || material;
+
+  const message =
+    finalMaterial.extractionStatus === "processed"
+      ? "Material uploaded and text extracted successfully."
+      : finalMaterial.extractionStatus === "failed"
+        ? "Material uploaded, but text extraction failed."
+        : "Material uploaded successfully. Text extraction is pending.";
+
+  return res.status(201).json({
+    success: true,
+    message,
+    data: {
+      material: finalMaterial.toSafeJSON(),
+    },
+  });
 }

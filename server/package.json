@@ -16,8 +16,11 @@
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.3",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.1",
     "mongoose": "^9.13.6",
     "multer": "^2.5.0",
+    "pdf-parse": "^2.4.5",
     "zod": "^4.6.7"
   }
 }
