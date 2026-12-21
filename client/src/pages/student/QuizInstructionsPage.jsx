@@ -286,11 +286,18 @@ export default function QuizInstructionsPage() {
           </Button>
 
           {isSubmitted || isExpired ? (
-            <Button asChild variant="outline">
-              <Link to={`/student/courses/${quiz.courseId}`}>
-                Return to Course
-              </Link>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button asChild variant="outline">
+                <Link to={`/student/courses/${quiz.courseId}`}>
+                  Return to Course
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link to={`/student/quizzes/${quizId}/result`}>
+                  {isSubmitted ? "View Result" : "View Status"}
+                </Link>
+              </Button>
+            </div>
           ) : (
             <Button
               onClick={handleStartOrResume}

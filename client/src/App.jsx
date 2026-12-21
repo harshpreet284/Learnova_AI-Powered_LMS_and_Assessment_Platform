@@ -16,6 +16,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import CourseCatalogPage from "./pages/student/CourseCatalogPage";
 import QuizInstructionsPage from "./pages/student/QuizInstructionsPage";
+import QuizResultPage from "./pages/student/QuizResultPage";
 import QuizRunnerPage from "./pages/student/QuizRunnerPage";
 import StudentCoursePage from "./pages/student/StudentCoursePage";
 import StudentHomePage from "./pages/student/StudentHomePage";
@@ -107,6 +108,7 @@ export default function App() {
             <Route path="courses/:courseId" element={<StudentCoursePage />} />
             <Route path="quizzes/:quizId" element={<QuizInstructionsPage />} />
             <Route path="quizzes/:quizId/attempt" element={<QuizRunnerPage />} />
+            <Route path="quizzes/:quizId/result" element={<QuizResultPage />} />
             <Route
               path="attempts"
               element={

@@ -80,6 +80,19 @@ export function getStudentQuizAttempt(quizId) {
   });
 }
 
+export function submitStudentQuizAttempt(quizId, answers) {
+  return apiRequest(`/student/quizzes/${quizId}/attempts/submit`, {
+    method: "POST",
+    body: JSON.stringify({ answers }),
+  });
+}
+
+export function getStudentQuizResult(quizId) {
+  return apiRequest(`/student/quizzes/${quizId}/result`, {
+    method: "GET",
+  });
+}
+
 export function getStudentProgress() {
   return apiRequest("/student/progress", {
     method: "GET",

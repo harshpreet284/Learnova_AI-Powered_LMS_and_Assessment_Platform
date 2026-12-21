@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
   Clock,
+  Send,
 } from "lucide-react";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,8 +19,62 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
-import { getStudentQuizAttempt } from "@/services/student.service";
+import {
+  getStudentQuizAttempt,
+  submitStudentQuizAttempt,
+} from "@/services/student.service";
+
+function getAnswerStorageKey(userId, quizId, attemptId) {
+  if (!userId || !quizId || !attemptId) return null;
+  return `learnova:attempt-answers:${userId}:${quizId}:${attemptId}`;
+}
+
+function readSavedAnswers(storageKey, validQuestions) {
+  if (!storageKey || typeof window === "undefined") return {};
+  try {
+    const raw = window.sessionStorage.getItem(storageKey);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+
+    const questionMap = new Map(
+      validQuestions.map((q) => [q.questionId, new Set(q.options || [])])
+    );
+
+    const restored = {};
+    for (const [questionId, selectedAnswer] of Object.entries(parsed)) {
+      const options = questionMap.get(questionId);
+      if (options && typeof selectedAnswer === "string" && options.has(selectedAnswer)) {
+        restored[questionId] = selectedAnswer;
+      }
+    }
+    return restored;
+  } catch {
+    return {};
+  }
+}
+
+function writeSavedAnswers(storageKey, answers) {
+  if (!storageKey || typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(storageKey, JSON.stringify(answers));
+  } catch {
+    // Ignore storage quota/access errors; in-memory state remains active.
+  }
+}
+
+function clearSavedAnswers(storageKey) {
+  if (!storageKey || typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(storageKey);
+  } catch {
+    // Ignore storage access errors.
+  }
+}
 
 function formatRemaining(ms) {
   if (ms === null || !Number.isFinite(ms)) return "--:--";
@@ -37,6 +90,8 @@ function formatRemaining(ms) {
 
 export default function QuizRunnerPage() {
   const { quizId } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [attempt, setAttempt] = useState(null);
   const [quizTitle, setQuizTitle] = useState("");
@@ -49,6 +104,19 @@ export default function QuizRunnerPage() {
   const [answers, setAnswers] = useState({});
   const [remainingMs, setRemainingMs] = useState(null);
 
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [serverExpired, setServerExpired] = useState(false);
+
+  const submitInFlightRef = useRef(false);
+  const expirySubmitTriggeredRef = useRef(false);
+
+  const storageKey = useMemo(
+    () => getAnswerStorageKey(user?.id, quizId, attempt?.id),
+    [user?.id, quizId, attempt?.id]
+  );
+
   const loadRunner = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -58,15 +126,37 @@ export default function QuizRunnerPage() {
       const attemptRes = await getStudentQuizAttempt(quizId);
       const data = attemptRes?.data || {};
       const loadedAttempt = data.attempt || null;
+      const loadedQuestions = Array.isArray(data.questions)
+        ? data.questions
+        : [];
+
       setAttempt(loadedAttempt);
       setQuizTitle(data.quizTitle || "");
-      setQuestions(Array.isArray(data.questions) ? data.questions : []);
+      setQuestions(loadedQuestions);
+
+      const key = getAnswerStorageKey(user?.id, quizId, loadedAttempt?.id);
+
+      if (
+        loadedAttempt?.status === "submitted" ||
+        loadedAttempt?.status === "expired"
+      ) {
+        clearSavedAnswers(key);
+        if (loadedAttempt.status === "expired") {
+          setServerExpired(true);
+        }
+        return;
+      }
 
       if (loadedAttempt?.expiresAt) {
-        setRemainingMs(
-          Math.max(0, new Date(loadedAttempt.expiresAt).getTime() - Date.now())
+        const rem = Math.max(
+          0,
+          new Date(loadedAttempt.expiresAt).getTime() - Date.now()
         );
+        setRemainingMs(rem);
       }
+
+      // Restore only answers matching the recovered immutable snapshot.
+      setAnswers(readSavedAnswers(key, loadedQuestions));
     } catch (err) {
       if (err?.status === 404) {
         setNotStarted(true);
@@ -76,27 +166,90 @@ export default function QuizRunnerPage() {
     } finally {
       setLoading(false);
     }
-  }, [quizId]);
+  }, [quizId, user?.id]);
 
   useEffect(() => {
     loadRunner();
   }, [loadRunner]);
 
-  // Recalculate remaining time exclusively from the server-provided expiresAt.
+  const buildSubmissionPayload = useCallback(
+    () =>
+      questions.map((q) => ({
+        questionId: q.questionId,
+        selectedAnswer:
+          typeof answers[q.questionId] === "string"
+            ? answers[q.questionId]
+            : null,
+      })),
+    [questions, answers]
+  );
+
+  const performSubmit = useCallback(
+    async ({ triggeredByExpiry = false } = {}) => {
+      if (submitInFlightRef.current) return;
+      submitInFlightRef.current = true;
+      setSubmitting(true);
+      setSubmitError("");
+      setConfirmOpen(false);
+
+      try {
+        const payload = buildSubmissionPayload();
+        await submitStudentQuizAttempt(quizId, payload);
+        clearSavedAnswers(storageKey);
+        navigate(`/student/quizzes/${quizId}/result`, { replace: true });
+      } catch (err) {
+        const message = String(err?.message || "");
+        if (err?.status === 409) {
+          // Terminal state confirmed by the server: clear saved answers.
+          clearSavedAnswers(storageKey);
+          if (message.toLowerCase().includes("expired")) {
+            setServerExpired(true);
+            setAttempt((prev) =>
+              prev ? { ...prev, status: "expired" } : prev
+            );
+            setSubmitError(
+              "Your attempt expired on the server before it could be submitted."
+            );
+          } else {
+            navigate(`/student/quizzes/${quizId}/result`, { replace: true });
+          }
+        } else {
+          // Recoverable network/server error: preserve sessionStorage answers.
+          setSubmitError(
+            triggeredByExpiry
+              ? "The timer ended, but we could not confirm your submission with the server. Your answers are preserved—please try submitting again."
+              : err?.message ||
+                  "Unable to submit your quiz right now. Your answers are preserved—please try again."
+          );
+        }
+      } finally {
+        submitInFlightRef.current = false;
+        setSubmitting(false);
+      }
+    },
+    [buildSubmissionPayload, navigate, quizId, storageKey]
+  );
+
+  // Recalculate remaining time exclusively from server-provided expiresAt.
   useEffect(() => {
-    if (!attempt?.expiresAt || attempt.status !== "in_progress") {
+    if (!attempt?.expiresAt || attempt.status !== "in_progress" || serverExpired) {
       return undefined;
     }
 
     const expiryMs = new Date(attempt.expiresAt).getTime();
     const updateTimer = () => {
-      setRemainingMs(Math.max(0, expiryMs - Date.now()));
+      const next = Math.max(0, expiryMs - Date.now());
+      setRemainingMs(next);
+      if (next <= 0 && !expirySubmitTriggeredRef.current) {
+        expirySubmitTriggeredRef.current = true;
+        performSubmit({ triggeredByExpiry: true });
+      }
     };
 
     updateTimer();
     const intervalId = window.setInterval(updateTimer, 1000);
     return () => window.clearInterval(intervalId);
-  }, [attempt?.expiresAt, attempt?.status]);
+  }, [attempt?.expiresAt, attempt?.status, serverExpired, performSubmit]);
 
   const currentQuestion = questions[currentIndex] || null;
   const answeredCount = useMemo(
@@ -108,8 +261,10 @@ export default function QuizRunnerPage() {
       ).length,
     [questions, answers]
   );
+  const unansweredCount = Math.max(0, questions.length - answeredCount);
 
   const isExpired =
+    serverExpired ||
     attempt?.status === "expired" ||
     (attempt?.status === "in_progress" &&
       remainingMs !== null &&
@@ -128,6 +283,10 @@ export default function QuizRunnerPage() {
 
   if (notStarted) {
     return <Navigate to={`/student/quizzes/${quizId}`} replace />;
+  }
+
+  if (isSubmitted) {
+    return <Navigate to={`/student/quizzes/${quizId}/result`} replace />;
   }
 
   if (loading) {
@@ -151,55 +310,44 @@ export default function QuizRunnerPage() {
     );
   }
 
-  if (isSubmitted) {
+  if (attempt.status === "expired" || serverExpired) {
     return (
       <div className="mx-auto max-w-2xl space-y-6">
-        <Card>
-          <CardHeader className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <CheckCircle2
-                  className="h-5 w-5 text-emerald-600"
-                  aria-hidden="true"
-                />
-                Attempt Submitted
-              </CardTitle>
-              <StatusBadge status="submitted" />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <p>
-              Your quiz attempt has been recorded and scored by the server.
-            </p>
-            <p className="text-base font-semibold text-foreground">
-              Score: {attempt.score ?? 0} / {attempt.totalQuestions}
-            </p>
-          </CardContent>
-          <CardFooter className="border-t border-border pt-4">
-            <Button asChild variant="outline">
-              <Link to={`/student/courses/${attempt.courseId}`}>
-                Back to Course
-              </Link>
-            </Button>
-          </CardFooter>
-        </Card>
+        <Alert variant="warning">
+          <AlertCircle className="h-4 w-4" aria-hidden="true" />
+          <AlertTitle>Attempt expired</AlertTitle>
+          <AlertDescription>
+            {submitError ||
+              "The server deadline for this attempt has passed. No further answers can be submitted."}
+          </AlertDescription>
+        </Alert>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild>
+            <Link to={`/student/quizzes/${quizId}/result`}>View Status</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/student">Back to My Learning</Link>
+          </Button>
+        </div>
       </div>
     );
   }
 
   const handleSelectOption = (questionId, option) => {
-    if (isExpired) return;
-    setAnswers((prev) => ({
-      ...prev,
-      [questionId]: option,
-    }));
+    if (isExpired || submitting) return;
+    setAnswers((prev) => {
+      const next = { ...prev, [questionId]: option };
+      writeSavedAnswers(storageKey, next);
+      return next;
+    });
   };
 
   const handleClearOption = (questionId) => {
-    if (isExpired) return;
+    if (isExpired || submitting) return;
     setAnswers((prev) => {
       const next = { ...prev };
       delete next[questionId];
+      writeSavedAnswers(storageKey, next);
       return next;
     });
   };
@@ -235,14 +383,11 @@ export default function QuizRunnerPage() {
         </div>
       </div>
 
-      {isExpired && (
+      {submitError && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" aria-hidden="true" />
-          <AlertTitle>Time has expired</AlertTitle>
-          <AlertDescription>
-            The server deadline for this attempt has passed. Answers can no
-            longer be edited.
-          </AlertDescription>
+          <AlertTitle>Submission issue</AlertTitle>
+          <AlertDescription>{submitError}</AlertDescription>
         </Alert>
       )}
 
@@ -255,9 +400,52 @@ export default function QuizRunnerPage() {
               : "Less than 5 minutes remaining"}
           </AlertTitle>
           <AlertDescription>
-            Please review your selected answers before the server deadline.
+            Review your selected answers and submit before the server deadline.
           </AlertDescription>
         </Alert>
+      )}
+
+      {confirmOpen && (
+        <Card className="border-primary/40 bg-primary-subtle/30">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Confirm final submission</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-1 text-sm text-muted-foreground">
+            <p>
+              Answered:{" "}
+              <span className="font-semibold text-foreground">
+                {answeredCount}
+              </span>{" "}
+              · Unanswered:{" "}
+              <span className="font-semibold text-foreground">
+                {unansweredCount}
+              </span>
+            </p>
+            <p>
+              Once submitted, you cannot change your answers or restart this
+              quiz.
+            </p>
+          </CardContent>
+          <CardFooter className="flex flex-wrap justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmOpen(false)}
+              disabled={submitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => performSubmit({ triggeredByExpiry: false })}
+              loading={submitting}
+              disabled={submitting}
+            >
+              {!submitting && <Send className="h-4 w-4" aria-hidden="true" />}
+              {submitting ? "Submitting..." : "Confirm & Submit"}
+            </Button>
+          </CardFooter>
+        </Card>
       )}
 
       {questions.length === 0 ? (
@@ -295,7 +483,10 @@ export default function QuizRunnerPage() {
 
             <CardContent className="flex-1 pt-5">
               {currentQuestion && (
-                <fieldset disabled={isExpired} className="space-y-3">
+                <fieldset
+                  disabled={isExpired || submitting}
+                  className="space-y-3"
+                >
                   <legend className="sr-only">
                     Answer options for question {currentIndex + 1}
                   </legend>
@@ -312,7 +503,8 @@ export default function QuizRunnerPage() {
                           selected
                             ? "border-primary bg-primary-subtle/60 text-foreground"
                             : "border-border bg-surface text-foreground hover:bg-surface-subtle",
-                          isExpired && "cursor-not-allowed opacity-70"
+                          (isExpired || submitting) &&
+                            "cursor-not-allowed opacity-70"
                         )}
                       >
                         <input
@@ -338,7 +530,8 @@ export default function QuizRunnerPage() {
 
               {currentQuestion &&
                 answers[currentQuestion.questionId] &&
-                !isExpired && (
+                !isExpired &&
+                !submitting && (
                   <button
                     type="button"
                     onClick={() =>
@@ -356,15 +549,20 @@ export default function QuizRunnerPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-                disabled={currentIndex === 0}
+                disabled={currentIndex === 0 || submitting}
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Previous
               </Button>
 
-              <p className="text-xs text-muted-foreground">
-                Final submission will be enabled in Task 9.2
-              </p>
+              <Button
+                size="sm"
+                onClick={() => setConfirmOpen(true)}
+                disabled={submitting}
+              >
+                <Send className="h-4 w-4" aria-hidden="true" />
+                Submit Quiz
+              </Button>
 
               <Button
                 variant="outline"
@@ -374,7 +572,7 @@ export default function QuizRunnerPage() {
                     Math.min(questions.length - 1, i + 1)
                   )
                 }
-                disabled={currentIndex >= questions.length - 1}
+                disabled={currentIndex >= questions.length - 1 || submitting}
               >
                 Next
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -399,6 +597,7 @@ export default function QuizRunnerPage() {
                       key={q.questionId}
                       type="button"
                       onClick={() => setCurrentIndex(idx)}
+                      disabled={submitting}
                       aria-label={`Go to question ${idx + 1}${isAnswered ? " (answered)" : " (unanswered)"}`}
                       aria-current={isCurrent ? "step" : undefined}
                       className={cn(
@@ -422,9 +621,7 @@ export default function QuizRunnerPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="h-3 w-3 rounded-sm border border-border bg-surface" />
-                  <span>
-                    Unanswered ({Math.max(0, questions.length - answeredCount)})
-                  </span>
+                  <span>Unanswered ({unansweredCount})</span>
                 </div>
               </div>
             </CardContent>
