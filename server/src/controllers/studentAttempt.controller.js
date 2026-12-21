@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { assertActiveEnrollment } from "../middleware/requireEnrollment.js";
 import { Course } from "../models/Course.js";
@@ -45,14 +46,47 @@ function respondWithExistingAttempt(res, attempt) {
   });
 }
 
-function buildAttemptSnapshotFromQuiz(quiz) {
-  return quiz.snapshotQuestions.map((item, index) => ({
+/**
+ * Unbiased Fisher-Yates shuffle returning a new array without mutating input.
+ * Uses Node.js `crypto.randomInt` by default; accepts an injectable RNG for
+ * deterministic unit testing.
+ */
+export function shuffleArray(items, randomIntFn = crypto.randomInt) {
+  const result = Array.isArray(items) ? [...items] : [];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = randomIntFn(0, i + 1);
+    const tmp = result[i];
+    result[i] = result[j];
+    result[j] = tmp;
+  }
+  return result;
+}
+
+/**
+ * Builds an attempt snapshot from a quiz's published snapshot.
+ *
+ * Canonical `questionId`s (`q-<version>-<index>`) are assigned before shuffling
+ * so existing submission contracts and scoring remain exact. When `randomize`
+ * is true (new attempts), both question order and each question's option order
+ * are independently shuffled without mutating `quiz.snapshotQuestions`.
+ */
+export function buildAttemptSnapshotFromQuiz(
+  quiz,
+  { randomize = false, randomIntFn = crypto.randomInt } = {}
+) {
+  const mapped = quiz.snapshotQuestions.map((item, index) => ({
     questionId: `q-${quiz.snapshotVersion}-${index + 1}`,
     questionText: item.questionText,
     questionType: item.questionType || "mcq",
-    options: Array.isArray(item.options) ? [...item.options] : [],
+    options: Array.isArray(item.options)
+      ? randomize
+        ? shuffleArray(item.options, randomIntFn)
+        : [...item.options]
+      : [],
     correctAnswer: item.correctAnswer,
   }));
+
+  return randomize ? shuffleArray(mapped, randomIntFn) : mapped;
 }
 
 /**
@@ -179,7 +213,9 @@ export async function startOrResumeAttempt(req, res) {
     );
   }
 
-  const attemptSnapshot = buildAttemptSnapshotFromQuiz(quiz);
+  const attemptSnapshot = buildAttemptSnapshotFromQuiz(quiz, {
+    randomize: true,
+  });
   const startedAt = new Date();
   const expiresAt = new Date(
     startedAt.getTime() + quiz.durationMinutes * 60 * 1000
