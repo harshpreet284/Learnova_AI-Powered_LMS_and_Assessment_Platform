@@ -6,20 +6,22 @@ export const AUTH_COOKIE_NAME = "learnova_token";
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function getAuthCookieOptions() {
+  const isProduction = env.nodeEnv === "production";
   return {
     httpOnly: true,
-    sameSite: "lax",
-    secure: env.nodeEnv === "production",
+    sameSite: isProduction ? "none" : "lax",
+    secure: isProduction,
     path: "/",
     maxAge: TOKEN_TTL_MS,
   };
 }
 
 export function getClearAuthCookieOptions() {
+  const isProduction = env.nodeEnv === "production";
   return {
     httpOnly: true,
-    sameSite: "lax",
-    secure: env.nodeEnv === "production",
+    sameSite: isProduction ? "none" : "lax",
+    secure: isProduction,
     path: "/",
   };
 }
