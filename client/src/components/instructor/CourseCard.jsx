@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { EyeOff, FileText, Globe, Pencil } from "lucide-react";
+import { EyeOff, FileText, Globe, Pencil, Sparkles } from "lucide-react";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,6 +58,14 @@ export default function CourseCard({
           >
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
             Materials
+          </Link>
+
+          <Link
+            to={`/instructor/courses/${course.id}/questions`}
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            Questions
           </Link>
 
           <Button

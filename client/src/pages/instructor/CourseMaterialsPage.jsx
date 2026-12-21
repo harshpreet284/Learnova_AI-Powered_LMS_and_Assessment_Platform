@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   FileText,
+  Sparkles,
   X,
 } from "lucide-react";
 import MaterialList from "@/components/instructor/MaterialList";
@@ -182,11 +183,20 @@ export default function CourseMaterialsPage() {
           title={course?.title || "Course materials"}
           description={course?.description}
           actions={
-            course && (
-              <StatusBadge
-                status={course.published ? "published" : "draft"}
-              />
-            )
+            <div className="flex flex-wrap items-center gap-2">
+              {course && (
+                <StatusBadge
+                  status={course.published ? "published" : "draft"}
+                />
+              )}
+              <Link
+                to={`/instructor/courses/${courseId}/questions`}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                Review Questions
+              </Link>
+            </div>
           }
         />
       </div>
