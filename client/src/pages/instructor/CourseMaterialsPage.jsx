@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import MaterialList from "@/components/instructor/MaterialList";
 import MaterialUploadForm from "@/components/instructor/MaterialUploadForm";
+import QuestionGenerationForm from "@/components/instructor/QuestionGenerationForm";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingState } from "@/components/shared/LoadingState";
@@ -233,6 +234,8 @@ export default function CourseMaterialsPage() {
       )}
 
       <MaterialUploadForm onUpload={handleUpload} />
+
+      <QuestionGenerationForm courseId={courseId} materials={materials} />
 
       <section aria-labelledby="uploaded-materials-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-2">

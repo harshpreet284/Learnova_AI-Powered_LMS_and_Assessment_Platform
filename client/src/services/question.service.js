@@ -38,6 +38,19 @@ export function approveQuestion(courseId, questionId) {
   });
 }
 
+export function generateQuestions(courseId, materialId, { count, difficulty }) {
+  return apiRequest(
+    `/courses/${courseId}/materials/${materialId}/generate-questions`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        count: Number(count),
+        difficulty,
+      }),
+    }
+  );
+}
+
 export function rejectQuestion(courseId, questionId) {
   return apiRequest(`/courses/${courseId}/questions/${questionId}/reject`, {
     method: "PATCH",
