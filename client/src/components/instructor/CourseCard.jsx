@@ -1,4 +1,5 @@
-import { EyeOff, Globe, Pencil } from "lucide-react";
+import { Link } from "react-router-dom";
+import { EyeOff, FileText, Globe, Pencil } from "lucide-react";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,16 +51,26 @@ export default function CourseCard({
       </CardContent>
 
       <CardFooter className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onEdit(course)}
-          disabled={isUpdatingPublish}
-        >
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-          Edit
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to={`/instructor/courses/${course.id}`}
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            Materials
+          </Link>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onEdit(course)}
+            disabled={isUpdatingPublish}
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            Edit
+          </Button>
+        </div>
 
         <Button
           type="button"
