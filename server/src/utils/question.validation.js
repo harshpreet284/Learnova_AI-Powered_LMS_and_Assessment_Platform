@@ -106,6 +106,81 @@ function parseJsonSafely(rawText) {
   }
 }
 
+export const updateQuestionSchema = z
+  .object({
+    questionText: z
+      .string()
+      .trim()
+      .min(10, "Question text must be at least 10 characters")
+      .max(600, "Question text cannot exceed 600 characters")
+      .optional(),
+    options: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1, "Option cannot be empty")
+          .max(300, "Option cannot exceed 300 characters")
+      )
+      .length(4, "Each MCQ must have exactly 4 options")
+      .optional(),
+    correctAnswer: z
+      .string()
+      .trim()
+      .min(1, "Correct answer is required")
+      .max(300, "Correct answer cannot exceed 300 characters")
+      .optional(),
+    explanation: z
+      .string()
+      .trim()
+      .min(5, "Explanation must be at least 5 characters")
+      .max(1000, "Explanation cannot exceed 1000 characters")
+      .optional(),
+    difficulty: z
+      .enum(["easy", "medium", "hard"], {
+        errorMap: () => ({
+          message: "difficulty must be easy, medium, or hard",
+        }),
+      })
+      .optional(),
+  })
+  .strict()
+  .refine(
+    (data) =>
+      data.questionText !== undefined ||
+      data.options !== undefined ||
+      data.correctAnswer !== undefined ||
+      data.explanation !== undefined ||
+      data.difficulty !== undefined,
+    {
+      message: "At least one editable field must be provided",
+    }
+  );
+
+export function assertValidMcqState({ questionText, options, correctAnswer, explanation }) {
+  if (!questionText || !explanation) {
+    throw new AppError("Question text and explanation are required.", 422);
+  }
+  if (!Array.isArray(options) || options.length !== 4) {
+    throw new AppError("MCQ questions must have exactly 4 options.", 422);
+  }
+  const normalizedOptions = options.map((opt) =>
+    String(opt || "").trim().replace(/\s+/g, " ").toLowerCase()
+  );
+  if (new Set(normalizedOptions).size !== 4) {
+    throw new AppError("MCQ options must be distinct.", 422);
+  }
+  const trimmedOptions = options.map((opt) => String(opt).trim());
+  const trimmedAnswer = String(correctAnswer || "").trim();
+  const matchCount = trimmedOptions.filter((opt) => opt === trimmedAnswer).length;
+  if (matchCount !== 1) {
+    throw new AppError(
+      "Correct answer must exactly match one of the four options.",
+      422
+    );
+  }
+}
+
 export function validateAiQuestionBatch(
   rawText,
   { expectedCount, requestedDifficulty }
