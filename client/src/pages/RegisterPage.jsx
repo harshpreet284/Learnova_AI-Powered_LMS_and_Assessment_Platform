@@ -205,7 +205,7 @@ export default function RegisterPage() {
             aria-describedby={
               fieldErrors.name ? "register-name-error" : undefined
             }
-            placeholder="Alex Morgan"
+            placeholder="Enter full name"
           />
           {fieldErrors.name && (
             <p id="register-name-error" className="text-xs text-destructive">
@@ -228,7 +228,7 @@ export default function RegisterPage() {
             aria-describedby={
               fieldErrors.email ? "register-email-error" : undefined
             }
-            placeholder="you@university.edu"
+            placeholder="Enter email address"
           />
           {fieldErrors.email && (
             <p id="register-email-error" className="text-xs text-destructive">

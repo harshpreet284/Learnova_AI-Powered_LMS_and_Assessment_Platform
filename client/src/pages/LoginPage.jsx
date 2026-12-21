@@ -120,7 +120,7 @@ export default function LoginPage() {
             disabled={submitting}
             aria-invalid={Boolean(fieldErrors.email)}
             aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
-            placeholder="you@university.edu"
+            placeholder="Enter email address"
           />
           {fieldErrors.email && (
             <p id="login-email-error" className="text-xs text-destructive">

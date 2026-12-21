@@ -38,7 +38,6 @@ const AUTHORING_WORKFLOW = [
     description:
       "Attach PDF or DOCX documents stored privately with automatic text extraction.",
     icon: FileUp,
-    phase: "Phase 5",
   },
   {
     step: 3,
@@ -46,7 +45,6 @@ const AUTHORING_WORKFLOW = [
     description:
       "Draft grounded multiple-choice questions from your extracted document content.",
     icon: Sparkles,
-    phase: "Phase 6",
   },
   {
     step: 4,
@@ -54,7 +52,6 @@ const AUTHORING_WORKFLOW = [
     description:
       "Edit, approve, or reject every generated question before it can be published.",
     icon: CheckCircle2,
-    phase: "Phase 7",
   },
   {
     step: 5,
@@ -62,7 +59,6 @@ const AUTHORING_WORKFLOW = [
     description:
       "Configure duration and publish a snapshotted assessment to enrolled students.",
     icon: Send,
-    phase: "Phase 7",
   },
   {
     step: 6,
@@ -70,7 +66,6 @@ const AUTHORING_WORKFLOW = [
     description:
       "Inspect server-calculated scores and submission timestamps for courses you own.",
     icon: BarChart3,
-    phase: "Phase 9",
   },
 ];
 
@@ -118,7 +113,9 @@ export default function InstructorHomePage() {
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-subtle text-primary">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
-                    <StatusBadge status={status || "draft"} label={phase} showIcon={false} />
+                    {phase && (
+                      <StatusBadge status={status || "draft"} label={phase} showIcon={false} />
+                    )}
                   </div>
                   <CardTitle className="mt-3 text-base">
                     <span className="mr-1.5 tabular-nums text-subtle-foreground">
@@ -129,11 +126,11 @@ export default function InstructorHomePage() {
                   <CardDescription>{description}</CardDescription>
                 </CardHeader>
                 <CardContent className="mt-auto pt-0">
-                  <p className="text-xs text-subtle-foreground">
-                    {status === "published"
-                      ? "Ready to use in Courses"
-                      : "Available after upcoming phase implementation"}
-                  </p>
+                  {status === "published" && (
+                    <p className="text-xs text-subtle-foreground">
+                      Ready to use in Courses
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             </li>
