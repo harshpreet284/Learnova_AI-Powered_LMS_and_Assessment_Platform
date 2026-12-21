@@ -2,6 +2,42 @@ import mongoose from "mongoose";
 
 export const ATTEMPT_STATUSES = ["in_progress", "submitted", "expired"];
 
+const attemptSnapshotQuestionSchema = new mongoose.Schema(
+  {
+    questionId: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    questionText: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    questionType: {
+      type: String,
+      enum: ["mcq"],
+      default: "mcq",
+      required: true,
+    },
+    options: {
+      type: [String],
+      required: true,
+      validate: {
+        validator(items) {
+          return Array.isArray(items) && items.length === 4;
+        },
+        message: "Attempt snapshot MCQ must have exactly 4 options",
+      },
+    },
+    correctAnswer: {
+      type: String,
+      required: true,
+    },
+  },
+  { _id: false }
+);
+
 const answerRecordSchema = new mongoose.Schema(
   {
     questionId: {
@@ -107,6 +143,14 @@ const quizAttemptSchema = new mongoose.Schema(
         validator: Number.isInteger,
         message: "Snapshot version must be an integer",
       },
+    },
+    // Immutable per-attempt copy of the quiz snapshot captured at start time.
+    // Excluded from default queries and toSafeJSON() so answers never leak.
+    attemptSnapshot: {
+      type: [attemptSnapshotQuestionSchema],
+      default: [],
+      select: false,
+      immutable: true,
     },
   },
   {

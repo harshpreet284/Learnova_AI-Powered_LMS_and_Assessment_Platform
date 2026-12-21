@@ -50,6 +50,92 @@ function respondWithExistingAttempt(res, attempt) {
   });
 }
 
+function buildAttemptSnapshotFromQuiz(quiz) {
+  return quiz.snapshotQuestions.map((item, index) => ({
+    questionId: `q-${quiz.snapshotVersion}-${index + 1}`,
+    questionText: item.questionText,
+    questionType: item.questionType || "mcq",
+    options: Array.isArray(item.options) ? [...item.options] : [],
+    correctAnswer: item.correctAnswer,
+  }));
+}
+
+/**
+ * Resolves the authoritative snapshot to validate and score an attempt against.
+ *
+ * 1. Preferred (Task 7.9+): Use the immutable `attempt.attemptSnapshot` captured
+ *    when the attempt started, completely independent of later quiz edits,
+ *    unpublication, or republication.
+ * 2. Legacy fallback: For attempts created before `attemptSnapshot` existed,
+ *    fall back to `quiz.snapshotQuestions` ONLY when `snapshotVersion` still matches.
+ */
+function resolveAttemptSnapshot(attempt, quiz) {
+  let rawSnapshot = null;
+
+  if (
+    Array.isArray(attempt.attemptSnapshot) &&
+    attempt.attemptSnapshot.length > 0
+  ) {
+    rawSnapshot = attempt.attemptSnapshot;
+  } else {
+    if (
+      !Array.isArray(quiz.snapshotQuestions) ||
+      quiz.snapshotQuestions.length < 1 ||
+      !quiz.snapshotVersion ||
+      quiz.snapshotVersion < 1
+    ) {
+      throw new AppError(
+        "This quiz does not have a valid publication snapshot.",
+        422
+      );
+    }
+
+    if (attempt.snapshotVersion !== quiz.snapshotVersion) {
+      throw new AppError(
+        "Quiz content changed since this attempt started. Submission rejected.",
+        409
+      );
+    }
+
+    rawSnapshot = buildAttemptSnapshotFromQuiz(quiz);
+  }
+
+  if (rawSnapshot.length !== attempt.totalQuestions) {
+    throw new AppError(
+      "Quiz attempt snapshot is inconsistent and cannot be scored safely.",
+      409
+    );
+  }
+
+  const snapshotMap = new Map();
+  for (const item of rawSnapshot) {
+    if (
+      !item ||
+      typeof item.questionId !== "string" ||
+      !item.questionId.trim() ||
+      !Array.isArray(item.options) ||
+      item.options.length !== 4 ||
+      !item.options.includes(item.correctAnswer)
+    ) {
+      throw new AppError(
+        "Quiz attempt snapshot is invalid and cannot be scored safely.",
+        409
+      );
+    }
+
+    if (snapshotMap.has(item.questionId)) {
+      throw new AppError(
+        "Quiz attempt snapshot contains duplicate question IDs.",
+        409
+      );
+    }
+
+    snapshotMap.set(item.questionId, item);
+  }
+
+  return snapshotMap;
+}
+
 export async function startOrResumeAttempt(req, res) {
   if (
     req.body &&
@@ -66,7 +152,23 @@ export async function startOrResumeAttempt(req, res) {
     }
   }
 
-  const quiz = await assertPublishedQuizAccess(req.params.quizId);
+  const { quizId } = req.params;
+  if (!mongoose.isValidObjectId(quizId)) {
+    throw new AppError("Invalid quiz ID", 400);
+  }
+
+  // Allow recovering an existing attempt even if the quiz was later unpublished.
+  const existing = await QuizAttempt.findOne({
+    student: req.user.id,
+    quiz: quizId,
+  });
+
+  if (existing) {
+    return respondWithExistingAttempt(res, existing);
+  }
+
+  // New attempts strictly require a published quiz in a published course.
+  const quiz = await assertPublishedQuizAccess(quizId);
 
   if (
     !Array.isArray(quiz.snapshotQuestions) ||
@@ -80,15 +182,7 @@ export async function startOrResumeAttempt(req, res) {
     );
   }
 
-  const existing = await QuizAttempt.findOne({
-    student: req.user.id,
-    quiz: quiz._id,
-  });
-
-  if (existing) {
-    return respondWithExistingAttempt(res, existing);
-  }
-
+  const attemptSnapshot = buildAttemptSnapshotFromQuiz(quiz);
   const startedAt = new Date();
   const expiresAt = new Date(
     startedAt.getTime() + quiz.durationMinutes * 60 * 1000
@@ -105,8 +199,9 @@ export async function startOrResumeAttempt(req, res) {
       submittedAt: null,
       answers: [],
       score: null,
-      totalQuestions: quiz.snapshotQuestions.length,
+      totalQuestions: attemptSnapshot.length,
       snapshotVersion: quiz.snapshotVersion,
+      attemptSnapshot,
     });
 
     return res.status(201).json({
@@ -132,7 +227,16 @@ export async function startOrResumeAttempt(req, res) {
 }
 
 export async function getStudentAttempt(req, res) {
-  const quiz = await assertPublishedQuizAccess(req.params.quizId);
+  const { quizId } = req.params;
+  if (!mongoose.isValidObjectId(quizId)) {
+    throw new AppError("Invalid quiz ID", 400);
+  }
+
+  // Existing attempts remain recoverable even after a quiz is unpublished.
+  const quiz = await Quiz.findById(quizId).select("_id");
+  if (!quiz) {
+    throw new AppError("Quiz not found", 404);
+  }
 
   const attempt = await QuizAttempt.findOne({
     student: req.user.id,
@@ -162,7 +266,7 @@ export async function submitStudentAttempt(req, res) {
   const attempt = await QuizAttempt.findOne({
     student: req.user.id,
     quiz: quiz._id,
-  });
+  }).select("+attemptSnapshot");
 
   if (!attempt) {
     throw new AppError("Quiz attempt not found", 404);
@@ -191,30 +295,7 @@ export async function submitStudentAttempt(req, res) {
     );
   }
 
-  if (
-    !Array.isArray(quiz.snapshotQuestions) ||
-    quiz.snapshotQuestions.length < 1 ||
-    !quiz.snapshotVersion ||
-    quiz.snapshotVersion < 1
-  ) {
-    throw new AppError(
-      "This quiz does not have a valid publication snapshot.",
-      422
-    );
-  }
-
-  if (attempt.snapshotVersion !== quiz.snapshotVersion) {
-    throw new AppError(
-      "Quiz content changed since this attempt started. Submission rejected.",
-      409
-    );
-  }
-
-  const snapshotMap = new Map();
-  quiz.snapshotQuestions.forEach((item, index) => {
-    const questionId = `q-${quiz.snapshotVersion}-${index + 1}`;
-    snapshotMap.set(questionId, item);
-  });
+  const snapshotMap = resolveAttemptSnapshot(attempt, quiz);
 
   const submittedMap = new Map();
   for (const entry of submittedAnswers) {
@@ -256,7 +337,7 @@ export async function submitStudentAttempt(req, res) {
     normalizedAnswers.push({ questionId, selectedAnswer });
   }
 
-  const totalQuestions = quiz.snapshotQuestions.length;
+  const totalQuestions = snapshotMap.size;
 
   // Conditional atomic update guarantees exactly one submission can win under concurrency.
   const updated = await QuizAttempt.findOneAndUpdate(
