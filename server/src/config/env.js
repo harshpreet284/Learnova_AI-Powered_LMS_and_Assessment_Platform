@@ -14,6 +14,8 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || "",
   geminiApiKey: process.env.GEMINI_API_KEY || "",
   geminiModel: process.env.GEMINI_MODEL || "",
+  groqApiKey: process.env.GROQ_API_KEY || "",
+  groqModel: process.env.GROQ_MODEL || "",
   clientUrl: process.env.CLIENT_URL || "http://localhost:5173",
   maxFileSizeMb: parsePositiveInt(process.env.MAX_FILE_SIZE_MB, 10),
   maxExtractedTextLength: parsePositiveInt(

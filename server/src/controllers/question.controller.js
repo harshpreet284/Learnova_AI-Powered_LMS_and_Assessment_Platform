@@ -113,7 +113,7 @@ export async function generateQuestionsForMaterial(req, res) {
     reviewStatus: "draft",
     generatedByAI: true,
     generationMetadata: {
-      source: "gemini",
+      source: "groq",
       model: model || "",
       generatedAt: now,
     },
