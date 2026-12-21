@@ -253,20 +253,17 @@ export function buildGenerationPlan({
     );
   }
 
-  const batchCounts = [];
-  let remaining = totalCount;
-  while (remaining > 0) {
-    const take = Math.min(MAX_QUESTIONS_PER_CALL, remaining);
-    batchCounts.push(take);
-    remaining -= take;
+  if (!Number.isInteger(totalCount) || totalCount < 1 || totalCount > MAX_QUESTIONS_PER_CALL) {
+    throw new AppError(
+      `count must be an integer between 1 and ${MAX_QUESTIONS_PER_CALL}.`,
+      422
+    );
   }
 
-  // Compute safe chunk ceiling using the largest batch count in the plan.
-  const largestBatch = Math.max(...batchCounts);
   const maxSourceTokens = computeMaxSourceTokens({
     systemInstruction,
     responseFormat,
-    questionCount: largestBatch,
+    questionCount: totalCount,
     tpmLimit,
   });
 
@@ -278,26 +275,24 @@ export function buildGenerationPlan({
   }
 
   const fullSourceTokens = estimateTokens(trimmed);
-  if (fullSourceTokens <= maxSourceTokens && batchCounts.length === 1) {
-    return batchCounts.map((count) => ({
-      count,
-      sourceExcerpt: trimmed,
-      chunkIndex: 0,
-    }));
+  if (fullSourceTokens <= maxSourceTokens) {
+    return [
+      {
+        count: totalCount,
+        sourceExcerpt: trimmed,
+        chunkIndex: 0,
+      },
+    ];
   }
 
   const allChunks = splitIntoChunks(trimmed, maxSourceTokens);
-  const selectedChunks = selectRepresentativeChunks(
-    allChunks,
-    batchCounts.length
-  );
+  const [selected] = selectRepresentativeChunks(allChunks, 1);
 
-  return batchCounts.map((count, idx) => {
-    const chunk = selectedChunks[idx % selectedChunks.length];
-    return {
-      count,
-      sourceExcerpt: chunk.text,
-      chunkIndex: chunk.index,
-    };
-  });
+  return [
+    {
+      count: totalCount,
+      sourceExcerpt: selected.text,
+      chunkIndex: selected.index,
+    },
+  ];
 }

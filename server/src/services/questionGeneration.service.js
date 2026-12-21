@@ -2,6 +2,7 @@ import { generateText } from "./groq.service.js";
 import { AppError } from "../utils/appError.js";
 import {
   GROQ_TPM_LIMIT,
+  MAX_QUESTIONS_PER_CALL,
   buildGenerationPlan,
   estimateTotalRequestTokens,
 } from "../utils/tokenBudget.js";
@@ -54,34 +55,14 @@ const QUESTION_BATCH_RESPONSE_FORMAT = {
   },
 };
 
-function buildUserPrompt({ sourceText, count, difficulty, avoidStems = [] }) {
-  const parts = [
+function buildUserPrompt({ sourceText, count, difficulty }) {
+  return [
     `Generate exactly ${count} ${difficulty}-difficulty multiple-choice questions that test genuine understanding of the material below.`,
     "Do not include IDs, course references, approval statuses, or markdown outside the JSON object.",
-  ];
-
-  if (avoidStems.length > 0) {
-    parts.push("Do not repeat or paraphrase these already-generated questions:");
-    for (const stem of avoidStems.slice(-10)) {
-      parts.push(`- ${stem}`);
-    }
-  }
-
-  parts.push("<source_material>", sourceText, "</source_material>");
-  return parts.join("\n");
-}
-
-function normalizeStem(text) {
-  return String(text || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, "")
-    .replace(/\s+/g, " ");
-}
-
-function isDuplicateAcrossBatches(candidateText, acceptedQuestions) {
-  const norm = normalizeStem(candidateText);
-  return acceptedQuestions.some((q) => normalizeStem(q.questionText) === norm);
+    "<source_material>",
+    sourceText,
+    "</source_material>",
+  ].join("\n");
 }
 
 export async function generateDraftQuestionsFromMaterial({
@@ -91,7 +72,14 @@ export async function generateDraftQuestionsFromMaterial({
   generateTextFn = generateText,
   tpmLimit = GROQ_TPM_LIMIT,
 }) {
-  const plan = buildGenerationPlan({
+  if (!Number.isInteger(count) || count < 1 || count > MAX_QUESTIONS_PER_CALL) {
+    throw new AppError(
+      `count must be an integer between 1 and ${MAX_QUESTIONS_PER_CALL}.`,
+      422
+    );
+  }
+
+  const [step] = buildGenerationPlan({
     sourceText,
     totalCount: count,
     systemInstruction: SYSTEM_INSTRUCTION,
@@ -99,59 +87,40 @@ export async function generateDraftQuestionsFromMaterial({
     tpmLimit,
   });
 
-  const combinedQuestions = [];
-  let usedModel = "";
+  const contents = buildUserPrompt({
+    sourceText: step.sourceExcerpt,
+    count: step.count,
+    difficulty,
+  });
 
-  for (const step of plan) {
-    const avoidStems = combinedQuestions.map((q) => q.questionText);
-    const contents = buildUserPrompt({
-      sourceText: step.sourceExcerpt,
-      count: step.count,
-      difficulty,
-      avoidStems,
-    });
+  const budgetCheck = estimateTotalRequestTokens({
+    systemInstruction: SYSTEM_INSTRUCTION,
+    userPrompt: contents,
+    responseFormat: QUESTION_BATCH_RESPONSE_FORMAT,
+    questionCount: step.count,
+  });
 
-    const budgetCheck = estimateTotalRequestTokens({
-      systemInstruction: SYSTEM_INSTRUCTION,
-      userPrompt: contents,
-      responseFormat: QUESTION_BATCH_RESPONSE_FORMAT,
-      questionCount: step.count,
-    });
-
-    if (budgetCheck.totalTokens > tpmLimit) {
-      throw new AppError(
-        "Request exceeds the configured AI token budget. Please try fewer questions.",
-        422
-      );
-    }
-
-    const { text, model } = await generateTextFn({
-      systemInstruction: SYSTEM_INSTRUCTION,
-      contents,
-      responseFormat: QUESTION_BATCH_RESPONSE_FORMAT,
-      temperature: 0.3,
-    });
-
-    usedModel = model || usedModel;
-
-    const batchQuestions = validateAiQuestionBatch(text, {
-      expectedCount: step.count,
-      requestedDifficulty: difficulty,
-    });
-
-    for (const q of batchQuestions) {
-      if (isDuplicateAcrossBatches(q.questionText, combinedQuestions)) {
-        throw new AppError(
-          "AI generated duplicate questions across document chunks. No questions were saved.",
-          502
-        );
-      }
-      combinedQuestions.push(q);
-    }
+  if (budgetCheck.totalTokens > tpmLimit) {
+    throw new AppError(
+      "Request exceeds the configured AI token budget. Please try fewer questions.",
+      422
+    );
   }
 
+  const { text, model } = await generateTextFn({
+    systemInstruction: SYSTEM_INSTRUCTION,
+    contents,
+    responseFormat: QUESTION_BATCH_RESPONSE_FORMAT,
+    temperature: 0.3,
+  });
+
+  const questions = validateAiQuestionBatch(text, {
+    expectedCount: count,
+    requestedDifficulty: difficulty,
+  });
+
   return {
-    questions: combinedQuestions,
-    model: usedModel,
+    questions,
+    model,
   };
 }

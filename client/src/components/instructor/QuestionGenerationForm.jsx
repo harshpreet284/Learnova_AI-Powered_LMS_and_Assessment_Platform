@@ -51,9 +51,9 @@ export function validateGenerationInput({
     count === null ||
     !Number.isInteger(parsedCount) ||
     parsedCount < 1 ||
-    parsedCount > 20
+    parsedCount > 5
   ) {
-    errors.count = "Choose a whole number between 1 and 20.";
+    errors.count = "Choose a whole number between 1 and 5.";
   }
 
   if (!["easy", "medium", "hard"].includes(difficulty)) {
@@ -256,12 +256,12 @@ export default function QuestionGenerationForm({ courseId, materials = [] }) {
             </div>
 
             <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="gen-question-count">Count (1–20)</Label>
+              <Label htmlFor="gen-question-count">Count (1–5)</Label>
               <Input
                 id="gen-question-count"
                 type="number"
                 min={1}
-                max={20}
+                max={5}
                 step={1}
                 value={count}
                 disabled={generating || !hasEligible}

@@ -6,11 +6,11 @@ export const generateQuestionsRequestSchema = z
     count: z
       .number({
         required_error: "count is required",
-        invalid_type_error: "count must be an integer between 1 and 20",
+        invalid_type_error: "count must be an integer between 1 and 5",
       })
       .int("count must be an integer")
       .min(1, "count must be at least 1")
-      .max(20, "count cannot exceed 20"),
+      .max(5, "count cannot exceed 5"),
     difficulty: z
       .enum(["easy", "medium", "hard"], {
         errorMap: () => ({
