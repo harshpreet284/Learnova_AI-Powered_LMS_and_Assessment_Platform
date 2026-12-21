@@ -154,19 +154,118 @@ export async function updateQuiz(req, res) {
   });
 }
 
-export async function publishQuiz(req, res) {
-  const quiz = await getOwnedQuizOrThrow(req.params.quizId, req.user.id);
-
-  if (quiz.status === "published") {
-    throw new AppError("Quiz is already published.", 409);
+export async function publishQuizAtomically({
+  quizId,
+  instructorId,
+  requestedQuestionIds = null,
+}) {
+  if (!mongoose.isValidObjectId(quizId)) {
+    throw new AppError("Invalid quiz ID", 400);
   }
 
+  const session = await mongoose.startSession();
+  try {
+    session.startTransaction();
+
+    const quiz = await Quiz.findById(quizId).session(session);
+    if (!quiz) {
+      throw new AppError("Quiz not found", 404);
+    }
+
+    if (String(quiz.instructor) !== String(instructorId)) {
+      throw new AppError(
+        "Forbidden: you do not have permission to access this quiz",
+        403
+      );
+    }
+
+    if (quiz.status === "published") {
+      throw new AppError("Quiz is already published.", 409);
+    }
+
+    const questionIdsToUse =
+      requestedQuestionIds !== null
+        ? requestedQuestionIds.map((id) => String(id))
+        : quiz.questions.map((id) => String(id));
+
+    if (questionIdsToUse.length === 0) {
+      throw new AppError(
+        "At least one approved question is required to publish a quiz.",
+        422
+      );
+    }
+
+    const uniqueIds = [...new Set(questionIdsToUse)];
+    if (uniqueIds.length !== questionIdsToUse.length) {
+      throw new AppError("Duplicate question IDs are not allowed.", 422);
+    }
+
+    // Revalidate question eligibility inside the same transaction immediately before publishing.
+    const questionDocs = await Question.find({
+      _id: { $in: uniqueIds },
+      course: quiz.course,
+      instructor: instructorId,
+      reviewStatus: "approved",
+    }).session(session);
+
+    if (questionDocs.length !== uniqueIds.length) {
+      throw new AppError(
+        "One or more selected questions do not exist, do not belong to this course, or are not approved.",
+        422
+      );
+    }
+
+    const docMap = new Map(questionDocs.map((doc) => [String(doc._id), doc]));
+    const snapshotQuestions = uniqueIds.map((id) => {
+      const q = docMap.get(id);
+      return {
+        sourceQuestionId: q._id,
+        questionText: q.questionText,
+        questionType: q.questionType,
+        options: [...q.options],
+        correctAnswer: q.correctAnswer,
+        explanation: q.explanation || "",
+      };
+    });
+
+    // Conditional update prevents concurrent publish requests from overwriting state.
+    const updatedQuiz = await Quiz.findOneAndUpdate(
+      { _id: quiz._id, instructor: instructorId, status: "draft" },
+      {
+        $set: {
+          questions: uniqueIds,
+          snapshotQuestions,
+          status: "published",
+          publishedAt: new Date(),
+        },
+        $inc: { snapshotVersion: 1 },
+      },
+      { session, returnDocument: "after", runValidators: true }
+    );
+
+    if (!updatedQuiz) {
+      throw new AppError("Quiz is already published.", 409);
+    }
+
+    await session.commitTransaction();
+    return updatedQuiz;
+  } catch (err) {
+    if (session.inTransaction()) {
+      await session.abortTransaction();
+    }
+    throw err;
+  } finally {
+    await session.endSession();
+  }
+}
+
+export async function publishQuiz(req, res) {
   const hasBody =
     req.body &&
     typeof req.body === "object" &&
     Object.keys(req.body).length > 0;
 
-  let questionIdsToUse = quiz.questions.map((id) => String(id));
+  let requestedQuestionIds = null;
   if (hasBody) {
     const parsed = publishQuizSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -176,32 +275,20 @@ export async function publishQuiz(req, res) {
       }));
       throw new AppError("Validation failed", 422, errors);
     }
-    questionIdsToUse = parsed.data.questionIds;
+    requestedQuestionIds = parsed.data.questionIds;
   }
 
-  if (questionIdsToUse.length === 0) {
-    throw new AppError(
-      "At least one approved question is required to publish a quiz.",
-      422
-    );
-  }
-
-  await assertEligibleApprovedQuestions(
-    questionIdsToUse,
-    quiz.course,
-    req.user.id
-  );
-
-  quiz.questions = questionIdsToUse;
-  quiz.status = "published";
-  quiz.publishedAt = new Date();
-  await quiz.save();
+  const updatedQuiz = await publishQuizAtomically({
+    quizId: req.params.quizId,
+    instructorId: req.user.id,
+    requestedQuestionIds,
+  });
 
   return res.status(200).json({
     success: true,
     message: "Quiz published successfully.",
     data: {
-      quiz: quiz.toSafeJSON(),
+      quiz: updatedQuiz.toSafeJSON(),
     },
   });
 }

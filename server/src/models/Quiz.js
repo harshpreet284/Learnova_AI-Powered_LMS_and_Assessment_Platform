@@ -2,6 +2,46 @@ import mongoose from "mongoose";
 
 export const QUIZ_STATUSES = ["draft", "published"];
 
+const snapshotQuestionSchema = new mongoose.Schema(
+  {
+    sourceQuestionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Question",
+      required: true,
+    },
+    questionText: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    questionType: {
+      type: String,
+      enum: ["mcq"],
+      default: "mcq",
+      required: true,
+    },
+    options: {
+      type: [String],
+      required: true,
+      validate: {
+        validator(items) {
+          return Array.isArray(items) && items.length === 4;
+        },
+        message: "Snapshot MCQ must have exactly 4 options",
+      },
+    },
+    correctAnswer: {
+      type: String,
+      required: true,
+    },
+    explanation: {
+      type: String,
+      default: "",
+    },
+  },
+  { _id: false }
+);
+
 const quizSchema = new mongoose.Schema(
   {
     title: {
@@ -71,6 +111,16 @@ const quizSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    snapshotQuestions: {
+      type: [snapshotQuestionSchema],
+      default: [],
+      select: false,
+    },
+    snapshotVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,
@@ -101,6 +151,7 @@ quizSchema.methods.toSafeJSON = function toSafeJSON() {
     questionIds,
     status: this.status,
     publishedAt: this.publishedAt || null,
+    snapshotVersion: this.snapshotVersion || 0,
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,
   };
