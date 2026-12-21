@@ -14,6 +14,8 @@ import InstructorHomePage from "./pages/instructor/InstructorHomePage";
 import InstructorPlaceholderPage from "./pages/instructor/InstructorPlaceholderPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import CourseCatalogPage from "./pages/student/CourseCatalogPage";
+import StudentCoursePage from "./pages/student/StudentCoursePage";
 import StudentHomePage from "./pages/student/StudentHomePage";
 import StudentPlaceholderPage from "./pages/student/StudentPlaceholderPage";
 
@@ -99,19 +101,8 @@ export default function App() {
             }
           >
             <Route index element={<StudentHomePage />} />
-            <Route
-              path="courses"
-              element={
-                <StudentPlaceholderPage
-                  section="courses"
-                  title="Browse Courses"
-                  description="Discover published courses and enroll to access study materials and assessments."
-                  phaseLabel="Planned: Phase 8"
-                  emptyTitle="Course catalog is not enabled yet"
-                  emptyDescription="Published courses and enrollment controls will appear here once Phase 8 is implemented."
-                />
-              }
-            />
+            <Route path="courses" element={<CourseCatalogPage />} />
+            <Route path="courses/:courseId" element={<StudentCoursePage />} />
             <Route
               path="attempts"
               element={

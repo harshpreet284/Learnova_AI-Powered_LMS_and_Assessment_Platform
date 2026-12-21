@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 const STUDENT_NAV_ITEMS = [
   { to: "/student", label: "My Learning", icon: BookOpen, end: true },
-  { to: "/student/courses", label: "Browse Courses", icon: Compass, planned: true },
+  { to: "/student/courses", label: "Browse Courses", icon: Compass },
   { to: "/student/attempts", label: "Attempts", icon: ClipboardCheck, planned: true },
 ];
 
