@@ -81,6 +81,7 @@ export default function LoginPage() {
 
   return (
     <AuthLayout
+      splitScreen
       title="Sign in to your account"
       subtitle="Access your courses, materials, and assessments."
       footer={
