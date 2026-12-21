@@ -9,6 +9,7 @@ import InstructorLayout from "./layouts/InstructorLayout";
 import StudentLayout from "./layouts/StudentLayout";
 import CourseMaterialsPage from "./pages/instructor/CourseMaterialsPage";
 import CourseQuestionsPage from "./pages/instructor/CourseQuestionsPage";
+import CourseQuizzesPage from "./pages/instructor/CourseQuizzesPage";
 import CoursesPage from "./pages/instructor/CoursesPage";
 import InstructorHomePage from "./pages/instructor/InstructorHomePage";
 import InstructorPlaceholderPage from "./pages/instructor/InstructorPlaceholderPage";
@@ -66,6 +67,10 @@ export default function App() {
             <Route
               path="courses/:courseId/questions"
               element={<CourseQuestionsPage />}
+            />
+            <Route
+              path="courses/:courseId/quizzes"
+              element={<CourseQuizzesPage />}
             />
             <Route
               path="questions"
