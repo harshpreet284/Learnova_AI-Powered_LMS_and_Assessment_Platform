@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import {
   ProtectedRoute,
@@ -13,9 +14,9 @@ import CourseQuizzesPage from "./pages/instructor/CourseQuizzesPage";
 import CourseResultsPage from "./pages/instructor/CourseResultsPage";
 import CoursesPage from "./pages/instructor/CoursesPage";
 import InstructorHomePage from "./pages/instructor/InstructorHomePage";
-import InstructorPlaceholderPage from "./pages/instructor/InstructorPlaceholderPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import { getTeachingCourses } from "./services/course.service";
 import CourseCatalogPage from "./pages/student/CourseCatalogPage";
 import QuizInstructionsPage from "./pages/student/QuizInstructionsPage";
 import QuizResultPage from "./pages/student/QuizResultPage";
@@ -29,6 +30,34 @@ function HomeRedirect() {
   if (loading) return null;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <Navigate to={getDashboardPathForRole(user.role)} replace />;
+}
+
+function InstructorCourseSectionRedirect({ section }) {
+  const [target, setTarget] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    getTeachingCourses()
+      .then((res) => {
+        if (!active) return;
+        const courses = res?.data?.courses || [];
+        if (courses.length > 0 && courses[0]?.id) {
+          setTarget(`/instructor/courses/${courses[0].id}/${section}`);
+        } else {
+          setTarget("/instructor/courses");
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setTarget("/instructor/courses");
+      });
+    return () => {
+      active = false;
+    };
+  }, [section]);
+
+  if (!target) return null;
+  return <Navigate to={target} replace />;
 }
 
 export default function App() {
@@ -79,29 +108,11 @@ export default function App() {
             />
             <Route
               path="questions"
-              element={
-                <InstructorPlaceholderPage
-                  section="questions"
-                  title="Question Bank"
-                  description="Generate grounded multiple-choice questions with Gemini and review, edit, approve, or reject them before publishing."
-                  phaseLabel="Planned: Phase 6–7"
-                  emptyTitle="Question review is not enabled yet"
-                  emptyDescription="Generated questions will be stored independently for instructor approval before quiz creation once Phases 6 and 7 are implemented."
-                />
-              }
+              element={<InstructorCourseSectionRedirect section="quizzes" />}
             />
             <Route
               path="results"
-              element={
-                <InstructorPlaceholderPage
-                  section="results"
-                  title="Results"
-                  description="Review student quiz attempts and server-calculated scores for courses you own."
-                  phaseLabel="Planned: Phase 9"
-                  emptyTitle="Results reporting is not enabled yet"
-                  emptyDescription="Once student assessments are implemented in Phase 9, submission results for your courses will appear here."
-                />
-              }
+              element={<InstructorCourseSectionRedirect section="results" />}
             />
           </Route>
 

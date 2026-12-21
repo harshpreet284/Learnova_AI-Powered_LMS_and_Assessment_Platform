@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { matchPath, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   BookOpen,
@@ -16,17 +16,50 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
-const INSTRUCTOR_NAV_ITEMS = [
-  { to: "/instructor", label: "Overview", icon: LayoutDashboard, end: true },
-  { to: "/instructor/courses", label: "Courses", icon: BookOpen },
-  {
-    to: "/instructor/questions",
-    label: "Question Bank",
-    icon: Sparkles,
-    planned: true,
-  },
-  { to: "/instructor/results", label: "Results", icon: BarChart3, planned: true },
-];
+function getActiveNavKey(pathname) {
+  if (
+    matchPath({ path: "/instructor/courses/:courseId/quizzes", end: false }, pathname) ||
+    matchPath({ path: "/instructor/questions", end: false }, pathname)
+  ) {
+    return "questions";
+  }
+  if (
+    matchPath({ path: "/instructor/courses/:courseId/results", end: false }, pathname) ||
+    matchPath({ path: "/instructor/results", end: false }, pathname)
+  ) {
+    return "results";
+  }
+  if (matchPath({ path: "/instructor/courses", end: false }, pathname)) {
+    return "courses";
+  }
+  if (matchPath({ path: "/instructor", end: true }, pathname)) {
+    return "overview";
+  }
+  return null;
+}
+
+function getNavItems(activeCourseId) {
+  return [
+    { key: "overview", to: "/instructor", label: "Overview", icon: LayoutDashboard, end: true },
+    { key: "courses", to: "/instructor/courses", label: "Courses", icon: BookOpen },
+    {
+      key: "questions",
+      to: activeCourseId
+        ? `/instructor/courses/${activeCourseId}/quizzes`
+        : "/instructor/questions",
+      label: "Question Bank",
+      icon: Sparkles,
+    },
+    {
+      key: "results",
+      to: activeCourseId
+        ? `/instructor/courses/${activeCourseId}/results`
+        : "/instructor/results",
+      label: "Results",
+      icon: BarChart3,
+    },
+  ];
+}
 
 function getInitials(name) {
   if (!name || typeof name !== "string") return "IN";
@@ -34,7 +67,15 @@ function getInitials(name) {
   return parts.map((p) => p[0]?.toUpperCase() || "").join("") || "IN";
 }
 
-function SidebarContent({ user, loggingOut, onLogout, onNavigate }) {
+function SidebarContent({
+  user,
+  loggingOut,
+  onLogout,
+  onNavigate,
+  activeCourseId,
+  activeNavKey,
+}) {
+  const navItems = getNavItems(activeCourseId);
   return (
     <div className="flex h-full flex-col bg-surface">
       <div className="flex h-15 items-center gap-2.5 px-5">
@@ -60,32 +101,29 @@ function SidebarContent({ user, loggingOut, onLogout, onNavigate }) {
         <p className="mb-2 px-2.5 text-[11px] font-semibold tracking-wider text-subtle-foreground uppercase">
           Workspace
         </p>
-        {INSTRUCTOR_NAV_ITEMS.map(({ to, label, icon: Icon, end, planned }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              cn(
+        {navItems.map(({ key, to, label, icon: Icon, end }) => {
+          const isActive = activeNavKey === key;
+          return (
+            <NavLink
+              key={key}
+              to={to}
+              end={end}
+              onClick={onNavigate}
+              className={cn(
                 "flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isActive
                   ? "bg-primary-subtle text-primary"
                   : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
-              )
-            }
-          >
-            <span className="flex min-w-0 items-center gap-2.5">
-              <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-              <span className="truncate">{label}</span>
-            </span>
-            {planned && (
-              <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-                Soon
-              </Badge>
-            )}
-          </NavLink>
-        ))}
+              )}
+              aria-current={isActive ? "page" : undefined}
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                <span className="truncate">{label}</span>
+              </span>
+            </NavLink>
+          );
+        })}
       </nav>
 
       <Separator />
@@ -128,6 +166,12 @@ export default function InstructorLayout() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const courseMatch = matchPath(
+    { path: "/instructor/courses/:courseId", end: false },
+    location.pathname
+  );
+  const activeCourseId = courseMatch?.params?.courseId || null;
+  const activeNavKey = getActiveNavKey(location.pathname);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -161,6 +205,8 @@ export default function InstructorLayout() {
           user={user}
           loggingOut={loggingOut}
           onLogout={handleLogout}
+          activeCourseId={activeCourseId}
+          activeNavKey={activeNavKey}
         />
       </aside>
 
@@ -211,6 +257,8 @@ export default function InstructorLayout() {
               loggingOut={loggingOut}
               onLogout={handleLogout}
               onNavigate={() => setMobileOpen(false)}
+              activeCourseId={activeCourseId}
+              activeNavKey={activeNavKey}
             />
           </aside>
         </div>
