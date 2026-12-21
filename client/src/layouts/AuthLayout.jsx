@@ -116,7 +116,7 @@ export function AuthLayout({
           </p>
           <p className="mt-3 text-sm leading-6 text-[#D6DDD4] lg:text-[15px]">
             A smarter way to connect learning, teaching, course management, and
-            assessments — all in one place.
+            assessments - all in one place.
           </p>
 
           <ul className="mt-8 space-y-4">
