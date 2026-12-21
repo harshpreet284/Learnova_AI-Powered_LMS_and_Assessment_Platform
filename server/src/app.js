@@ -9,6 +9,7 @@ import courseRoutes from "./routes/course.routes.js";
 import materialRoutes from "./routes/material.routes.js";
 import questionRoutes from "./routes/question.routes.js";
 import quizRoutes from "./routes/quiz.routes.js";
+import studentQuizRoutes from "./routes/studentQuiz.routes.js";
 import {
   errorHandler,
   notFoundHandler,
@@ -32,6 +33,7 @@ app.use("/api/courses", courseRoutes);
 app.use("/api", materialRoutes);
 app.use("/api", questionRoutes);
 app.use("/api", quizRoutes);
+app.use("/api", studentQuizRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
