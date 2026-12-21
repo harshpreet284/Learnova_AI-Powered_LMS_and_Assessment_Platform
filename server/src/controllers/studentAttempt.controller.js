@@ -145,3 +145,151 @@ export async function getStudentAttempt(req, res) {
 
   return respondWithExistingAttempt(res, attempt);
 }
+
+export async function submitStudentAttempt(req, res) {
+  const { quizId } = req.params;
+  const { answers: submittedAnswers } = req.validatedBody;
+
+  if (!mongoose.isValidObjectId(quizId)) {
+    throw new AppError("Invalid quiz ID", 400);
+  }
+
+  const quiz = await Quiz.findById(quizId).select("+snapshotQuestions");
+  if (!quiz) {
+    throw new AppError("Quiz not found", 404);
+  }
+
+  const attempt = await QuizAttempt.findOne({
+    student: req.user.id,
+    quiz: quiz._id,
+  });
+
+  if (!attempt) {
+    throw new AppError("Quiz attempt not found", 404);
+  }
+
+  if (attempt.status === "submitted") {
+    throw new AppError("Quiz attempt has already been submitted.", 409);
+  }
+
+  if (attempt.status === "expired") {
+    throw new AppError(
+      "Quiz attempt has expired and can no longer be submitted.",
+      409
+    );
+  }
+
+  const now = new Date();
+  if (now.getTime() > attempt.expiresAt.getTime()) {
+    await QuizAttempt.findOneAndUpdate(
+      { _id: attempt._id, student: req.user.id, status: "in_progress" },
+      { $set: { status: "expired" } }
+    );
+    throw new AppError(
+      "Quiz attempt has expired and can no longer be submitted.",
+      409
+    );
+  }
+
+  if (
+    !Array.isArray(quiz.snapshotQuestions) ||
+    quiz.snapshotQuestions.length < 1 ||
+    !quiz.snapshotVersion ||
+    quiz.snapshotVersion < 1
+  ) {
+    throw new AppError(
+      "This quiz does not have a valid publication snapshot.",
+      422
+    );
+  }
+
+  if (attempt.snapshotVersion !== quiz.snapshotVersion) {
+    throw new AppError(
+      "Quiz content changed since this attempt started. Submission rejected.",
+      409
+    );
+  }
+
+  const snapshotMap = new Map();
+  quiz.snapshotQuestions.forEach((item, index) => {
+    const questionId = `q-${quiz.snapshotVersion}-${index + 1}`;
+    snapshotMap.set(questionId, item);
+  });
+
+  const submittedMap = new Map();
+  for (const entry of submittedAnswers) {
+    const snapshotItem = snapshotMap.get(entry.questionId);
+    if (!snapshotItem) {
+      throw new AppError(
+        `Question '${entry.questionId}' does not belong to this quiz attempt.`,
+        422
+      );
+    }
+
+    if (entry.selectedAnswer !== null) {
+      if (!snapshotItem.options.includes(entry.selectedAnswer)) {
+        throw new AppError(
+          `Selected answer for '${entry.questionId}' is not a valid option.`,
+          422
+        );
+      }
+    }
+
+    submittedMap.set(entry.questionId, entry.selectedAnswer);
+  }
+
+  // Missing questions count as unanswered (null) and earn 0 points.
+  let score = 0;
+  const normalizedAnswers = [];
+  for (const [questionId, snapshotItem] of snapshotMap.entries()) {
+    const selectedAnswer = submittedMap.has(questionId)
+      ? submittedMap.get(questionId)
+      : null;
+
+    if (
+      selectedAnswer !== null &&
+      selectedAnswer === snapshotItem.correctAnswer
+    ) {
+      score += 1;
+    }
+
+    normalizedAnswers.push({ questionId, selectedAnswer });
+  }
+
+  const totalQuestions = quiz.snapshotQuestions.length;
+
+  // Conditional atomic update guarantees exactly one submission can win under concurrency.
+  const updated = await QuizAttempt.findOneAndUpdate(
+    {
+      _id: attempt._id,
+      student: req.user.id,
+      status: "in_progress",
+      expiresAt: { $gte: now },
+    },
+    {
+      $set: {
+        answers: normalizedAnswers,
+        score,
+        totalQuestions,
+        status: "submitted",
+        submittedAt: now,
+      },
+    },
+    { returnDocument: "after", runValidators: true }
+  );
+
+  if (!updated) {
+    throw new AppError(
+      "Quiz attempt could not be submitted because it is already submitted or expired.",
+      409
+    );
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: "Quiz attempt submitted successfully.",
+    data: {
+      attempt: updated.toSafeJSON(),
+    },
+  });
+}
