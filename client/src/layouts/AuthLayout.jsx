@@ -96,10 +96,10 @@ export function AuthLayout({
       {/* Left branding & product introduction panel (hidden on mobile) */}
       <section
         aria-label="About Learnova"
-        className="hidden flex-col justify-between bg-[#172554] px-8 py-10 text-white md:flex lg:px-14 lg:py-12 xl:px-20"
+        className="hidden flex-col justify-between bg-[#29372F] px-8 py-10 text-white md:flex lg:px-14 lg:py-12 xl:px-20"
       >
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E3A8A] text-[#A5B4FC]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#344C3D] text-[#E3E8DF]">
             <GraduationCap className="h-5 w-5" aria-hidden="true" />
           </div>
           <span className="text-base font-semibold tracking-tight text-white">
@@ -111,10 +111,10 @@ export function AuthLayout({
           <h2 className="text-3xl font-semibold leading-tight tracking-tight text-white lg:text-4xl">
             One Platform. Every Step of Learning.
           </h2>
-          <p className="mt-3 text-base font-medium leading-6 text-[#A5B4FC] lg:text-lg">
+          <p className="mt-3 text-base font-medium leading-6 text-[#D8C3AA] lg:text-lg">
             Learn, teach, and grow together.
           </p>
-          <p className="mt-3 text-sm leading-6 text-[#CBD5E1] lg:text-[15px]">
+          <p className="mt-3 text-sm leading-6 text-[#D6DDD4] lg:text-[15px]">
             A smarter way to connect learning, teaching, course management, and
             assessments — all in one place.
           </p>
@@ -129,14 +129,14 @@ export function AuthLayout({
                   borderColor: "rgba(255, 255, 255, 0.12)",
                 }}
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3A8A] text-[#A5B4FC]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#344C3D] text-[#D8C3AA]">
                   <Icon className="h-4.5 w-4.5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold leading-5 text-white">
                     {featureTitle}
                   </p>
-                  <p className="mt-0.5 text-sm leading-5 text-[#CBD5E1]">
+                  <p className="mt-0.5 text-sm leading-5 text-[#D6DDD4]">
                     {description}
                   </p>
                 </div>
@@ -145,7 +145,7 @@ export function AuthLayout({
           </ul>
         </div>
 
-        <p className="text-xs text-[#CBD5E1]">
+        <p className="text-xs text-[#BFC8BC]">
           AI-Powered LMS &amp; Assessment Platform
         </p>
       </section>

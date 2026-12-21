@@ -353,7 +353,7 @@ export default function CourseQuizzesPage() {
                     {quiz.instructions || "No instructions provided."}
                   </p>
                   {isDraft && !canPublish && (
-                    <p className="text-xs text-amber-700">
+                    <p className="text-xs text-warning">
                       {questionCount === 0
                         ? "Add at least one approved question before publishing."
                         : "One or more selected questions are no longer approved. Edit this draft to update the selection."}

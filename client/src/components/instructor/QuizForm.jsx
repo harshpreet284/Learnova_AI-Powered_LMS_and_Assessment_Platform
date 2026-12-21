@@ -105,7 +105,7 @@ export default function QuizForm({
             disabled={submitting}
           />
           {fieldErrors.title && (
-            <p className="text-xs text-rose-600">{fieldErrors.title}</p>
+            <p className="text-xs text-destructive">{fieldErrors.title}</p>
           )}
         </div>
 
@@ -123,7 +123,7 @@ export default function QuizForm({
             disabled={submitting}
           />
           {fieldErrors.durationMinutes && (
-            <p className="text-xs text-rose-600">
+            <p className="text-xs text-destructive">
               {fieldErrors.durationMinutes}
             </p>
           )}
@@ -142,11 +142,11 @@ export default function QuizForm({
           disabled={submitting}
           className={cn(
             "flex w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-            fieldErrors.instructions && "border-rose-500"
+            fieldErrors.instructions && "border-destructive"
           )}
         />
         {fieldErrors.instructions && (
-          <p className="text-xs text-rose-600">{fieldErrors.instructions}</p>
+          <p className="text-xs text-destructive">{fieldErrors.instructions}</p>
         )}
       </div>
 

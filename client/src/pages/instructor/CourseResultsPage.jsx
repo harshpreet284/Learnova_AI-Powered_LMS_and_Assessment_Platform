@@ -272,7 +272,7 @@ export default function CourseResultsPage() {
             </select>
           </div>
           {results.length === limit && (
-            <p className="text-xs text-amber-700">
+            <p className="text-xs text-warning">
               Results reached the API limit ({limit}) and may be truncated. The
               displayed metrics may not represent all submissions.
             </p>
