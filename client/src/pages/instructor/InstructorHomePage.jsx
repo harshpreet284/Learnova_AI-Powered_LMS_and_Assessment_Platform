@@ -29,7 +29,6 @@ const AUTHORING_WORKFLOW = [
     description:
       "Set up a course title, description, and draft workspace before adding materials.",
     icon: BookOpen,
-    phase: "Available",
     status: "published",
   },
   {
@@ -113,9 +112,6 @@ export default function InstructorHomePage() {
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-subtle text-primary">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
-                    {phase && (
-                      <StatusBadge status={status || "draft"} label={phase} showIcon={false} />
-                    )}
                   </div>
                   <CardTitle className="mt-3 text-base">
                     <span className="mr-1.5 tabular-nums text-subtle-foreground">
@@ -128,7 +124,7 @@ export default function InstructorHomePage() {
                 <CardContent className="mt-auto pt-0">
                   {status === "published" && (
                     <p className="text-xs text-subtle-foreground">
-                      Ready to use in Courses
+                      
                     </p>
                   )}
                 </CardContent>
