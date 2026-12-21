@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 const INSTRUCTOR_NAV_ITEMS = [
   { to: "/instructor", label: "Overview", icon: LayoutDashboard, end: true },
-  { to: "/instructor/courses", label: "Courses", icon: BookOpen, planned: true },
+  { to: "/instructor/courses", label: "Courses", icon: BookOpen },
   {
     to: "/instructor/questions",
     label: "Question Bank",

@@ -7,6 +7,7 @@ import { AuthProvider, getDashboardPathForRole } from "./context/AuthContext";
 import { useAuth } from "./hooks/useAuth";
 import InstructorLayout from "./layouts/InstructorLayout";
 import StudentLayout from "./layouts/StudentLayout";
+import CoursesPage from "./pages/instructor/CoursesPage";
 import InstructorHomePage from "./pages/instructor/InstructorHomePage";
 import InstructorPlaceholderPage from "./pages/instructor/InstructorPlaceholderPage";
 import LoginPage from "./pages/LoginPage";
@@ -53,19 +54,7 @@ export default function App() {
             }
           >
             <Route index element={<InstructorHomePage />} />
-            <Route
-              path="courses"
-              element={
-                <InstructorPlaceholderPage
-                  section="courses"
-                  title="Courses"
-                  description="Create courses, manage drafts, upload study materials, and publish courses to students."
-                  phaseLabel="Planned: Phase 4–5"
-                  emptyTitle="Course management is not enabled yet"
-                  emptyDescription="This placeholder confirms the instructor Courses route and navigation. Course creation, editing, and publishing will be connected in Phase 4."
-                />
-              }
-            />
+            <Route path="courses" element={<CoursesPage />} />
             <Route
               path="questions"
               element={

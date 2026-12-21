@@ -29,7 +29,8 @@ const AUTHORING_WORKFLOW = [
     description:
       "Set up a course title, description, and draft workspace before adding materials.",
     icon: BookOpen,
-    phase: "Phase 4",
+    phase: "Available",
+    status: "published",
   },
   {
     step: 2,
@@ -109,7 +110,7 @@ export default function InstructorHomePage() {
         </div>
 
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {AUTHORING_WORKFLOW.map(({ step, title, description, icon: Icon, phase }) => (
+          {AUTHORING_WORKFLOW.map(({ step, title, description, icon: Icon, phase, status }) => (
             <li key={step}>
               <Card className="flex h-full flex-col">
                 <CardHeader className="pb-3">
@@ -117,7 +118,7 @@ export default function InstructorHomePage() {
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-subtle text-primary">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
-                    <StatusBadge status="draft" label={phase} showIcon={false} />
+                    <StatusBadge status={status || "draft"} label={phase} showIcon={false} />
                   </div>
                   <CardTitle className="mt-3 text-base">
                     <span className="mr-1.5 tabular-nums text-subtle-foreground">
@@ -129,7 +130,9 @@ export default function InstructorHomePage() {
                 </CardHeader>
                 <CardContent className="mt-auto pt-0">
                   <p className="text-xs text-subtle-foreground">
-                    Available after upcoming phase implementation
+                    {status === "published"
+                      ? "Ready to use in Courses"
+                      : "Available after upcoming phase implementation"}
                   </p>
                 </CardContent>
               </Card>
@@ -147,12 +150,12 @@ export default function InstructorHomePage() {
         </h2>
         <EmptyState
           icon={BookOpen}
-          title="No courses created yet"
-          description="Course management is scheduled for Phase 4. Once enabled, your draft and published courses will appear here."
+          title="Manage your courses"
+          description="Create draft courses, edit titles and descriptions, and publish courses when they are ready for students."
           action={
             <Link to="/instructor/courses">
-              <Button variant="outline" size="sm">
-                Preview Courses section
+              <Button size="sm">
+                Open Courses
               </Button>
             </Link>
           }
