@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { assertActiveEnrollment } from "../middleware/requireEnrollment.js";
 import { Course } from "../models/Course.js";
 import { Quiz } from "../models/Quiz.js";
 import { AppError } from "../utils/appError.js";
@@ -6,12 +7,6 @@ import {
   serializeStudentQuizDetail,
   serializeStudentQuizSummary,
 } from "../utils/quiz.serializers.js";
-
-/**
- * NOTE: Student-course Enrollment is not yet implemented in this codebase
- * (planned for Phase 8). Once Enrollment exists, both handlers below must
- * enforce an active enrollment check before returning quiz data.
- */
 
 export async function listPublishedCourseQuizzes(req, res) {
   const { courseId } = req.params;
@@ -26,6 +21,8 @@ export async function listPublishedCourseQuizzes(req, res) {
   if (!course) {
     throw new AppError("Course not found", 404);
   }
+
+  await assertActiveEnrollment(req.user.id, course._id);
 
   const quizzes = await Quiz.find({
     course: course._id,
@@ -67,6 +64,8 @@ export async function getPublishedQuizForStudent(req, res) {
   if (!course) {
     throw new AppError("Quiz not found", 404);
   }
+
+  await assertActiveEnrollment(req.user.id, course._id);
 
   return res.status(200).json({
     success: true,

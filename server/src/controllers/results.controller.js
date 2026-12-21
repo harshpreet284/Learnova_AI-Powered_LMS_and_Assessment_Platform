@@ -4,9 +4,9 @@ import { QuizAttempt } from "../models/QuizAttempt.js";
 import { AppError } from "../utils/appError.js";
 
 /**
- * NOTE: Student-course Enrollment is not yet implemented (planned for Phase 8).
- * Once Enrollment exists, enforce enrollment checks where appropriate for
- * student result/progress access.
+ * Historical student results and progress are strictly scoped to `req.user.id`.
+ * They intentionally remain accessible even if a course is later unpublished
+ * or the student's enrollment status changes from active.
  */
 
 const DEFAULT_RESULTS_LIMIT = 100;

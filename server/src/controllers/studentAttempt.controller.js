@@ -1,15 +1,10 @@
 import mongoose from "mongoose";
+import { assertActiveEnrollment } from "../middleware/requireEnrollment.js";
 import { Course } from "../models/Course.js";
 import { Quiz } from "../models/Quiz.js";
 import { QuizAttempt } from "../models/QuizAttempt.js";
 import { AppError } from "../utils/appError.js";
 import { startAttemptSchema } from "../utils/quizAttempt.validation.js";
-
-/**
- * NOTE: Student-course Enrollment is not yet implemented in this codebase
- * (planned for Phase 8). Once Enrollment exists, assertPublishedQuizAccess()
- * must enforce an active enrollment check before creating or returning attempts.
- */
 
 async function assertPublishedQuizAccess(quizId) {
   if (!mongoose.isValidObjectId(quizId)) {
@@ -167,8 +162,10 @@ export async function startOrResumeAttempt(req, res) {
     return respondWithExistingAttempt(res, existing);
   }
 
-  // New attempts strictly require a published quiz in a published course.
+  // New attempts strictly require a published quiz in a published course
+  // AND an active enrollment for the authenticated student.
   const quiz = await assertPublishedQuizAccess(quizId);
+  await assertActiveEnrollment(req.user.id, quiz.course);
 
   if (
     !Array.isArray(quiz.snapshotQuestions) ||
