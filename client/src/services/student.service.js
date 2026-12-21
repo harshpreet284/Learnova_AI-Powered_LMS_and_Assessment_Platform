@@ -93,6 +93,12 @@ export function getStudentQuizResult(quizId) {
   });
 }
 
+export function getStudentAttempts() {
+  return apiRequest("/student/attempts", {
+    method: "GET",
+  });
+}
+
 export function getStudentProgress() {
   return apiRequest("/student/progress", {
     method: "GET",

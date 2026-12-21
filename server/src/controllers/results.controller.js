@@ -164,6 +164,56 @@ export async function getStudentProgress(req, res) {
   });
 }
 
+export async function getStudentAttempts(req, res) {
+  const attempts = await QuizAttempt.find({
+    student: req.user.id,
+  })
+    .populate("quiz", "title")
+    .populate("course", "title")
+    .sort({ submittedAt: -1, startedAt: -1, createdAt: -1 });
+
+  const nowMs = Date.now();
+  const formatted = attempts.map((attempt) => {
+    const isPastExpiry =
+      attempt.status === "in_progress" &&
+      attempt.expiresAt &&
+      nowMs > new Date(attempt.expiresAt).getTime();
+
+    const effectiveStatus = isPastExpiry ? "expired" : attempt.status;
+    const isSubmitted = effectiveStatus === "submitted";
+    const score = isSubmitted ? (attempt.score ?? 0) : null;
+    const totalQuestions = attempt.totalQuestions;
+
+    return {
+      attemptId: String(attempt._id),
+      quizId: String(attempt.quiz?._id || attempt.quiz),
+      quizTitle: attempt.quiz?.title || "Untitled quiz",
+      courseId: String(attempt.course?._id || attempt.course),
+      courseTitle: attempt.course?.title || "Course unavailable",
+      status: effectiveStatus,
+      startedAt: attempt.startedAt,
+      expiresAt: attempt.expiresAt,
+      submittedAt: isSubmitted ? attempt.submittedAt : null,
+      score,
+      totalQuestions,
+      percentage: isSubmitted
+        ? calculatePercentage(score, totalQuestions)
+        : null,
+      durationSeconds: isSubmitted
+        ? calculateDurationSeconds(attempt.startedAt, attempt.submittedAt)
+        : null,
+    };
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: "Student attempts retrieved successfully.",
+    data: {
+      attempts: formatted,
+    },
+  });
+}
+
 export async function getInstructorCourseResults(req, res) {
   const filter = {
     course: req.course._id,

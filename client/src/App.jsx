@@ -21,9 +21,9 @@ import CourseCatalogPage from "./pages/student/CourseCatalogPage";
 import QuizInstructionsPage from "./pages/student/QuizInstructionsPage";
 import QuizResultPage from "./pages/student/QuizResultPage";
 import QuizRunnerPage from "./pages/student/QuizRunnerPage";
+import StudentAttemptsPage from "./pages/student/StudentAttemptsPage";
 import StudentCoursePage from "./pages/student/StudentCoursePage";
 import StudentHomePage from "./pages/student/StudentHomePage";
-import StudentPlaceholderPage from "./pages/student/StudentPlaceholderPage";
 
 function HomeRedirect() {
   const { user, loading, isAuthenticated } = useAuth();
@@ -130,19 +130,7 @@ export default function App() {
             <Route path="quizzes/:quizId" element={<QuizInstructionsPage />} />
             <Route path="quizzes/:quizId/attempt" element={<QuizRunnerPage />} />
             <Route path="quizzes/:quizId/result" element={<QuizResultPage />} />
-            <Route
-              path="attempts"
-              element={
-                <StudentPlaceholderPage
-                  section="attempts"
-                  title="Attempts"
-                  description="View your in-progress quiz sessions, submitted attempts, and server-calculated scores."
-                  phaseLabel="Planned: Phase 9"
-                  emptyTitle="Attempt history is not enabled yet"
-                  emptyDescription="Your timed quiz attempts and results will appear here once Phase 9 is implemented."
-                />
-              }
-            />
+            <Route path="attempts" element={<StudentAttemptsPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

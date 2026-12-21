@@ -2,6 +2,7 @@ import { Router } from "express";
 import { requireOwnedCourse } from "../controllers/material.controller.js";
 import {
   getInstructorCourseResults,
+  getStudentAttempts,
   getStudentProgress,
   getStudentQuizResult,
 } from "../controllers/results.controller.js";
@@ -15,6 +16,13 @@ router.get(
   requireAuth,
   authorizeRoles("student"),
   getStudentQuizResult
+);
+
+router.get(
+  "/student/attempts",
+  requireAuth,
+  authorizeRoles("student"),
+  getStudentAttempts
 );
 
 router.get(
