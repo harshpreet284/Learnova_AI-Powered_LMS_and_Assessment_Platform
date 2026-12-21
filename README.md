@@ -27,7 +27,7 @@ An AI-powered Learning Management and Assessment Platform built with React, Node
 13. [Deployment Guide (Vercel, Render & MongoDB Atlas)](#13-deployment-guide-vercel-render--mongodb-atlas)
 14. [Testing and Verification](#14-testing-and-verification)
 15. [Known Limitations and Future Improvements](#15-known-limitations-and-future-improvements)
-16. [Screenshots](#16-screenshots-and-demo)
+16. [Screenshots](#16-screenshots)
 
 ---
 
