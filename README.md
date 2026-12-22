@@ -33,7 +33,7 @@ An AI-powered Learning Management and Assessment Platform built with React, Node
 
 ## 1. Overview
 
-Learnova separates instructor authoring workflows from student learning and assessment experiences within a clean **Editorial Academia** interface (`client/src/index.css`, `docs/DESIGN_SYSTEM.md`):
+Learnova separates instructor authoring workflows from student learning and assessment experiences within a clean **Editorial Academia** interface (`client/src/index.css`):
 
 - **Instructors** manage courses, upload PDF/DOCX materials, generate draft multiple-choice questions via Groq, explicitly review and approve questions, publish snapshotted quizzes, and inspect submitted course results.
 - **Students** discover published courses, enroll, download course materials, complete timed randomized quizzes with refresh recovery, view server-calculated results, and track their complete attempt history.
@@ -170,8 +170,6 @@ Learnova/
 │   ├── uploads/                  # Private uploaded files (gitignored)
 │   ├── .env.example
 │   └── package.json
-├── docs/DESIGN_SYSTEM.md
-├── PRD.md, PROJECT_RULES.md, ARCHITECTURE.md, DECISIONS.md, API_SPEC.md, TASKS.md, WORKING.md
 └── README.md
 ```
 
@@ -236,7 +234,6 @@ Open the local URL displayed by Vite (default `http://localhost:5173`).
 | `MAX_FILE_SIZE_MB` | No | `10` | Maximum uploaded file size in MB |
 | `MAX_EXTRACTED_TEXT_LENGTH` | No | `50000` | Maximum stored extracted text length (characters) |
 
-*(Note: `GEMINI_API_KEY` and `GEMINI_MODEL` remain as unused legacy placeholders in `server/.env.example` and `server/src/config/env.js`; the active AI integration uses Groq exclusively.)*
 
 ### Frontend (`client/.env`)
 | Variable | Required | Default | Purpose |
@@ -336,7 +333,6 @@ Provider errors are mapped to safe `AppError` responses (`413` token limit, `429
 - **Production build:** `cd client && npm run build` — verified succeeding (`vite v6.4.6`).
 - **Dependency audits:** `server` (`npm audit --omit=dev`) and `client` (`npm audit`) verified with **`0 vulnerabilities`**.
 - **Backend API & integration verification:** Modular `.mjs` test suites were executed against live MongoDB Atlas (`learnova`) covering auth/RBAC/CSRF, courses, enrollment & access control, student material access, quizzes, publication snapshots, attempt recovery snapshots, Fisher-Yates randomization, submission/scoring/hardening, results, and student attempt history (`GET /api/student/attempts`).
-- **Pending manual QA:** Automated frontend unit/component tests are not configured, and interactive end-to-end browser QA across live viewports (`375px`, `768px`, `1280px+`) should be performed manually after deployment.
 
 ---
 
